@@ -67,7 +67,10 @@ type ColorBy = "day" | "total";
 type GroupBy = "none" | "portfolio";
 
 async function loadTiles(): Promise<Tile[]> {
-  const list = await portfolioService.list();
+  // The heatmap is a stocks (LKR) / crypto (USDT) view; gold, silver and currencies aren't tiles.
+  const list = (await portfolioService.list()).filter(
+    (p) => p.type === "Stocks" || p.type === "Crypto",
+  );
   const details = await Promise.all(list.map((p) => portfolioService.getById(p.id)));
   return details.flatMap((d) =>
     d.holdings.map((h) => ({

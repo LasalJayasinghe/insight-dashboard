@@ -1,10 +1,11 @@
 import apiClient from "./apiClient";
+import type { AssetClassKey, PortfolioType } from "@/lib/asset-classes";
+
+export type { PortfolioType } from "@/lib/asset-classes";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
-
-export type PortfolioType = "Stocks" | "Crypto";
 
 export interface HoldingDto {
   id: number;
@@ -42,7 +43,13 @@ export interface PortfolioSummaryDto {
   id: number;
   name: string;
   type: PortfolioType;
+  assetClass: AssetClassKey;
   baseCurrency: string;
+  /** Base currency → LKR / USDT at the rates the server used. */
+  rateToLkr: number;
+  rateToUsdt: number;
+  totalValueLkr: number;
+  todayProfitLossLkr: number;
   description?: string;
   /** Holdings + cash, in the base currency. */
   totalValue: number;
@@ -61,6 +68,7 @@ export interface PortfolioDetailDto {
   id: number;
   name: string;
   type: PortfolioType;
+  assetClass: AssetClassKey;
   baseCurrency: string;
   description?: string;
   /** Holdings + cash. */
@@ -126,9 +134,67 @@ export interface NetWorthOverviewDto {
   totalProfitLossUsdt: number;
   /** Uninvested cash across all portfolios, in LKR. */
   totalCashLkr: number;
+  /** What the holdings cost; unrealised P/L is measured against it. */
+  totalCostLkr: number;
+  todayProfitLossLkr: number;
+  todayProfitLossUsdt: number;
+  todayProfitLossPercent: number;
+  /** Binance P2P. */
   usdtToLkrRate: number;
   lkrToUsdtRate: number;
+  /** Official USD/LKR. */
+  usdToLkrRate: number;
+  allocation: AssetClassAllocationDto[];
   portfolios: PortfolioSummaryDto[];
+}
+
+export interface AssetClassAllocationDto {
+  assetClass: AssetClassKey;
+  label: string;
+  valueLkr: number;
+  cashLkr: number;
+  profitLossLkr: number;
+  todayProfitLossLkr: number;
+  /** Of total net worth, 0–100. */
+  percent: number;
+  portfolioCount: number;
+  holdingCount: number;
+}
+
+export interface PulseItemDto {
+  assetClass: AssetClassKey;
+  symbol: string;
+  label: string;
+  price: number;
+  changePercent: number;
+  unit: string;
+  isLive: boolean;
+}
+
+export interface HoldingMoverDto {
+  portfolioId: number;
+  portfolioName: string;
+  assetClass: AssetClassKey;
+  symbol: string;
+  name?: string | null;
+  currency: string;
+  price: number;
+  dayChangePercent: number;
+  valueLkr: number;
+  dayProfitLossLkr: number;
+}
+
+/** GET /api/dashboard/overview — everything the home dashboard needs, priced once. */
+export interface DashboardOverviewDto {
+  netWorth: NetWorthOverviewDto;
+  /** Only the markets of the asset classes the user holds. */
+  pulse: PulseItemDto[];
+  movers: HoldingMoverDto[];
+  /** CSE codes held in any stocks portfolio (full form, e.g. COMB.N0000). */
+  heldStockSymbols: string[];
+  holdingCount: number;
+  assetClassCount: number;
+  generatedAt: string;
 }
 
 /** One hourly snapshot of portfolio value, written server-side by PortfolioSnapshotJob. */
@@ -155,8 +221,8 @@ export interface PortfolioHistoryDto {
 
 export interface CreatePortfolioRequest {
   name: string;
-  type: number; // 1 = Stocks, 2 = Crypto
-  baseCurrency: string; // "LKR" or "USDT"
+  type: number; // 1 = Stocks, 2 = Crypto, 3 = Metals, 4 = Forex
+  baseCurrency: string; // LKR / USDT / USD — see ASSET_CLASSES
   description?: string;
 }
 
@@ -173,7 +239,7 @@ export interface TradeRequest {
   quantity: number;
   /** Per unit, before fees. */
   price: number;
-  /** Crypto only (USDT); defaults to 0.1% server-side. CSE always uses the 1.12% charges. */
+  /** Non-CSE only; defaults to the class fee (0.1% crypto, 0 metals / forex). CSE always uses 1.12%. */
   fees?: number;
   /** Buy: pay from cash (false = record a position you already had). Sell: add proceeds to cash. */
   useCash: boolean;
@@ -218,6 +284,37 @@ export interface PortfolioTransactionDto {
   executedAt: string;
 }
 
+export interface PortfolioSyncChange {
+  symbol: string;
+  action: "Added" | "Bought" | "Reduced" | "AverageCorrected" | "Removed";
+  oldQuantity?: number | null;
+  newQuantity?: number | null;
+  oldAverage?: number | null;
+  newAverage?: number | null;
+}
+
+export interface PortfolioSyncResult {
+  /** Rows read from the file. */
+  count: number;
+  added?: number;
+  updated?: number;
+  removed?: number;
+  unchanged?: number;
+  changes?: PortfolioSyncChange[];
+}
+
+/** "2 new · 1 updated · 1 removed · 8 unchanged" (older APIs only return the row count). */
+export function describeSync(r: PortfolioSyncResult): string {
+  if (r.added == null) return `${r.count} holdings synced`;
+  const parts = [
+    r.added ? `${r.added} new` : null,
+    r.updated ? `${r.updated} updated` : null,
+    r.removed ? `${r.removed} removed` : null,
+    r.unchanged ? `${r.unchanged} unchanged` : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? `Synced: ${parts.join(" · ")}` : "Already up to date";
+}
+
 export interface AddHoldingRequest {
   symbol: string;
   quantity: number;
@@ -230,11 +327,17 @@ export interface AddHoldingRequest {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const portfolioService = {
-  /** List all user portfolios. Optionally filter by type: "Stocks" or "Crypto" */
+  /** List all user portfolios. Optionally filter by type. */
   async list(type?: PortfolioType): Promise<PortfolioSummaryDto[]> {
     const params = type ? { type } : {};
     const res = await apiClient.get<PortfolioSummaryDto[]>("/portfolios", { params });
     return Array.isArray(res.data) ? res.data : [];
+  },
+
+  /** Net worth + allocation, market pulse and movers across all holdings (the home dashboard). */
+  async getDashboard(): Promise<DashboardOverviewDto> {
+    const res = await apiClient.get<DashboardOverviewDto>("/dashboard/overview");
+    return res.data;
   },
 
   /** Get aggregated net worth across all portfolios in a display currency */
@@ -330,15 +433,23 @@ export const portfolioService = {
   },
   // ─── Sync ─────────────────────────────────────────────────────────────────
 
-  async syncFromFile(portfolioId: number, file: File): Promise<{ count: number }> {
+  /**
+   * Sync holdings from an ATrad report. Applied through the ledger (buys / adjustments) rather than
+   * replacing the holdings; the result says what changed.
+   */
+  async syncFromFile(portfolioId: number, file: File): Promise<PortfolioSyncResult> {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await apiClient.post(`/portfolios/${portfolioId}/sync-file`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
+    const res = await apiClient.post<PortfolioSyncResult>(
+      `/portfolios/${portfolioId}/sync-file`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
       },
-    });
+    );
     return res.data;
   },
 };

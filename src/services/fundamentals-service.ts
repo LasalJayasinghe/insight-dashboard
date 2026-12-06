@@ -21,6 +21,10 @@ export interface StockFundamentals {
   dividendYield: FundamentalValue;
   roe: FundamentalValue;
   publicFloatPercent: FundamentalValue;
+  /** Interest-bearing borrowings ÷ total equity (latest balance sheet). */
+  debtToEquity?: FundamentalValue;
+  /** Total liabilities ÷ total equity (mostly deposits for banks). */
+  liabilitiesToEquity?: FundamentalValue;
 
   marketCap: number | null;
   sharesInIssue: number | null;

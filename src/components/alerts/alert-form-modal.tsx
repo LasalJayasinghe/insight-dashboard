@@ -172,11 +172,13 @@ export function AlertFormModal({
                           <div className="flex flex-col">
                             <span>{m.label}</span>
                             <span className="text-xs text-muted-foreground">
-                              {m.kind === "Index"
-                                ? "CSE index (points)"
-                                : m.kind === "Crypto"
-                                  ? "Binance, price in USDT"
-                                  : "Binance P2P rate, Rs per USDT"}
+                              {m.source
+                                ? m.source
+                                : m.kind === "Index"
+                                  ? "CSE index (points)"
+                                  : m.kind === "Crypto"
+                                    ? "Binance, price in USDT"
+                                    : "Binance P2P rate, Rs per USDT"}
                             </span>
                           </div>
                         </CommandItem>

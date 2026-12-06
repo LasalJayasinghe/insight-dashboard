@@ -41,6 +41,7 @@ export function PortfolioStats({
 }) {
   const c = detail.baseCurrency;
   const isStock = detail.type === "Stocks";
+  const isCrypto = detail.type === "Crypto";
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5">
       <StatTile
@@ -50,7 +51,7 @@ export function PortfolioStats({
         hint="Current value of holdings plus uninvested cash"
       />
       <StatTile
-        label={isStock ? "Cash (buying power)" : "Cash (USDT)"}
+        label={isStock ? "Cash (buying power)" : `Cash (${c})`}
         value={`${c} ${fmt(detail.cashBalance)}`}
         hint="Uninvested cash. Buys take from it, sells add to it."
       />
@@ -72,11 +73,11 @@ export function PortfolioStats({
         tone={toneOf(detail.totalProfitLoss)}
       />
       <StatTile
-        label={isStock ? "Today's P/L" : "24h P/L"}
+        label={isCrypto ? "24h P/L" : "Today's P/L"}
         value={signed(detail.todayProfitLoss)}
         sub={`${signed(detail.todayProfitLossPercent)}%`}
         tone={toneOf(detail.todayProfitLoss)}
-        hint={isStock ? "Change vs previous session close" : "Change vs 24h ago"}
+        hint={isCrypto ? "Change vs 24h ago" : "Change vs previous session close"}
       />
       <StatTile label="Holdings" value={String(detail.holdings.length)} />
       {isStock && (

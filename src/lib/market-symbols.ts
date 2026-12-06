@@ -1,14 +1,16 @@
 // Non-stock symbols that price alerts support (mirrors MarketPriceResolver on the API).
 // They contain no dot, so they never clash with CSE codes like "COMB.N0000".
 
-export type MarketSymbolKind = "Index" | "Crypto" | "Fx";
+export type MarketSymbolKind = "Index" | "Crypto" | "Fx" | "Commodity";
 
 export interface MarketSymbol {
   symbol: string;
   label: string;
   kind: MarketSymbolKind;
   /** Unit shown after the value; "LKR" values are shown as "Rs …". */
-  unit: "pts" | "USDT" | "LKR";
+  unit: "pts" | "USDT" | "LKR" | "USD";
+  /** Where the price comes from (shown under the symbol in the alert picker). */
+  source?: string;
   decimals: number;
 }
 
@@ -18,6 +20,30 @@ export const MARKET_SYMBOLS: MarketSymbol[] = [
   { symbol: "BTCUSDT", label: "BTC/USDT", kind: "Crypto", unit: "USDT", decimals: 2 },
   { symbol: "SOLUSDT", label: "SOL/USDT", kind: "Crypto", unit: "USDT", decimals: 4 },
   { symbol: "USDTLKR", label: "USDT/LKR", kind: "Fx", unit: "LKR", decimals: 2 },
+  {
+    symbol: "USDLKR",
+    label: "USD/LKR (official)",
+    kind: "Fx",
+    unit: "LKR",
+    decimals: 2,
+    source: "Official exchange rate, Rs per US dollar",
+  },
+  {
+    symbol: "XAUUSD",
+    label: "Gold (USD/oz)",
+    kind: "Commodity",
+    unit: "USD",
+    decimals: 2,
+    source: "COMEX gold futures, USD per troy oz",
+  },
+  {
+    symbol: "XAGUSD",
+    label: "Silver (USD/oz)",
+    kind: "Commodity",
+    unit: "USD",
+    decimals: 3,
+    source: "COMEX silver futures, USD per troy oz",
+  },
 ];
 
 const BY_SYMBOL = new Map(MARKET_SYMBOLS.map((m) => [m.symbol, m]));

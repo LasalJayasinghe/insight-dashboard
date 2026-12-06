@@ -18,6 +18,8 @@ import {
   ChevronRight,
   Wallet,
   Bitcoin,
+  Banknote,
+  Coins,
   BarChart3,
   RefreshCw,
   CircleDollarSign,
@@ -50,6 +52,7 @@ import {
 } from "@/components/ui/select";
 import {
   portfolioService,
+  describeSync,
   type HoldingDto,
   type HoldingSignalsDto,
   type NetWorthOverviewDto,
@@ -71,6 +74,7 @@ import { HoldingsTable } from "@/components/portfolio/holdings-table";
 import { PnlBadge } from "@/components/portfolio/pnl-badge";
 import { PortfolioStats } from "@/components/portfolio/portfolio-stats";
 import { fmt, signed, toneOf } from "@/components/portfolio/format";
+import { ASSET_CLASSES, assetClassOf, type PortfolioType } from "@/lib/asset-classes";
 
 /** `/portfolios?id=12` opens portfolio 12 (used by the dashboard links). */
 const portfoliosSearchSchema = z.object({
@@ -228,7 +232,10 @@ function PortfolioPanel({
     const toastId = toast.loading("Syncing portfolio from file...");
     try {
       const res = await portfolioService.syncFromFile(portfolioId, file);
-      toast.success(`Successfully synced ${res.count} holdings from file`, { id: toastId });
+      toast.success(describeSync(res), {
+        id: toastId,
+        description: "Changes were recorded in the transaction history; cash was not moved.",
+      });
       refreshAll();
     } catch (error) {
       toast.error(apiErrorMessage(error, "Failed to sync file"), { id: toastId });
@@ -461,6 +468,10 @@ function PortfolioCard({
         >
           {isStock ? (
             <BarChart3 className="size-5 text-primary" />
+          ) : p.type === "Metals" ? (
+            <Coins className="size-5 text-warning" />
+          ) : p.type === "Forex" ? (
+            <Banknote className="size-5 text-warning" />
           ) : (
             <Bitcoin className="size-5 text-warning" />
           )}
@@ -475,7 +486,7 @@ function PortfolioCard({
             <Badge
               className={`text-[10px] font-mono px-1.5 py-0 ${isStock ? "bg-primary/10 text-primary border-primary/20" : "bg-warning/10 text-warning border-warning/20"} border`}
             >
-              {p.type}
+              {assetClassOf(p.type).label}
             </Badge>
           </div>
           <div className="text-xs text-muted-foreground mt-0.5">
@@ -537,7 +548,7 @@ function PortfoliosPage() {
   const [portfolios, setPortfolios] = useState<PortfolioSummaryDto[]>([]);
   const [netWorth, setNetWorth] = useState<NetWorthOverviewDto | null>(null);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"All" | "Stocks" | "Crypto">("All");
+  const [filter, setFilter] = useState<"All" | PortfolioType>("All");
 
   // Create portfolio dialog
   const [createOpen, setCreateOpen] = useState(false);
@@ -573,12 +584,14 @@ function PortfoliosPage() {
     void load();
   }, []);
 
-  // Auto-set currency based on type
+  // Default the currency to the class's first choice (Stocks → LKR, Crypto → USDT, …).
+  const newClass = ASSET_CLASSES.find((c) => String(c.typeId) === newForm.type) ?? ASSET_CLASSES[0];
   const handleTypeChange = (val: string) => {
+    const cls = ASSET_CLASSES.find((c) => String(c.typeId) === val) ?? ASSET_CLASSES[0];
     setNewForm((f) => ({
       ...f,
       type: val,
-      baseCurrency: val === "1" ? "LKR" : "USDT",
+      baseCurrency: cls.baseCurrencies[0],
     }));
   };
 
@@ -600,7 +613,7 @@ function PortfoliosPage() {
         toast.loading("Syncing holdings from file...", { id: "create-sync" });
         try {
           const res = await portfolioService.syncFromFile(newPortfolio.id, newFormFile);
-          toast.success(`Portfolio created and ${res.count} holdings synced`, {
+          toast.success(`Portfolio created · ${describeSync(res)}`, {
             id: "create-sync",
           });
         } catch (error) {
@@ -648,7 +661,7 @@ function PortfoliosPage() {
           <div>
             <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Portfolios</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Track your stock and crypto investments.
+              Track stocks, crypto, gold &amp; silver and forex in one place.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -715,7 +728,7 @@ function PortfoliosPage() {
                     <div>
                       <div className="text-xs font-semibold truncate max-w-[120px]">{p.name}</div>
                       <div className="text-[10px] text-muted-foreground font-mono">
-                        {p.type} · {p.baseCurrency}
+                        {assetClassOf(p.type).label} · {p.baseCurrency}
                       </div>
                     </div>
                     <div className="text-right">
@@ -733,7 +746,7 @@ function PortfoliosPage() {
 
         {/* Filter Tabs */}
         <div className="flex items-center gap-1 bg-muted/30 rounded-xl p-1 w-fit">
-          {(["All", "Stocks", "Crypto"] as const).map((f) => (
+          {(["All", ...ASSET_CLASSES.map((c) => c.type)] as const).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -743,7 +756,7 @@ function PortfoliosPage() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {f}
+              {f === "All" ? "All" : assetClassOf(f).label}
               {f !== "All" && (
                 <span className="ml-1.5 text-[10px] opacity-60">
                   ({portfolios.filter((p) => p.type === f).length})
@@ -769,7 +782,7 @@ function PortfoliosPage() {
             <p className="text-sm text-muted-foreground">
               {filter === "All"
                 ? "No portfolios yet. Create your first one to get started."
-                : `No ${filter} portfolios found.`}
+                : `No ${assetClassOf(filter).label} portfolios yet.`}
             </p>
             {filter === "All" && (
               <Button
@@ -802,7 +815,7 @@ function PortfoliosPage() {
             <DialogHeader>
               <DialogTitle>Create Portfolio</DialogTitle>
               <DialogDescription>
-                Name your portfolio and choose its type. The base currency is set automatically.
+                Name your portfolio and choose its asset class and the currency it is valued in.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3 py-1">
@@ -825,18 +838,40 @@ function PortfoliosPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1">📈 Stocks (LKR)</SelectItem>
-                    <SelectItem value="2">₿ Crypto (USDT)</SelectItem>
+                    {ASSET_CLASSES.map((c) => (
+                      <SelectItem key={c.typeId} value={String(c.typeId)}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
+                <p className="text-[10px] text-muted-foreground mt-1">{newClass.blurb}</p>
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">
                   Base Currency
                 </label>
-                <div className="px-3 py-2 rounded-md bg-muted/30 border border-border text-sm font-mono font-semibold text-primary">
-                  {newForm.baseCurrency}
-                </div>
+                {newClass.baseCurrencies.length > 1 ? (
+                  <Select
+                    value={newForm.baseCurrency}
+                    onValueChange={(v) => setNewForm((f) => ({ ...f, baseCurrency: v }))}
+                  >
+                    <SelectTrigger className="font-mono">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {newClass.baseCurrencies.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="px-3 py-2 rounded-md bg-muted/30 border border-border text-sm font-mono font-semibold text-primary">
+                    {newForm.baseCurrency}
+                  </div>
+                )}
               </div>
               <div>
                 <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">

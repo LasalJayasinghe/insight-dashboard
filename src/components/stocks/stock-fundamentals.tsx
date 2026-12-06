@@ -140,6 +140,12 @@ export function StockFundamentalsPanel({ symbol }: StockFundamentalsPanelProps) 
                 v={data.publicFloatPercent}
                 format={(n) => `${num(n)}%`}
               />
+              <Metric label="Debt / equity" v={data.debtToEquity} format={(n) => `${num(n)}×`} />
+              <Metric
+                label="Liabilities / equity"
+                v={data.liabilitiesToEquity}
+                format={(n) => `${num(n)}×`}
+              />
               <Plain label="Market cap" value={fmtCompactRs(data.marketCap)} />
               <Plain
                 label="Beta · ASPI"
@@ -187,13 +193,16 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const MISSING: FundamentalValue = { value: null, status: "missing", note: null };
+
 function Metric({
   label,
-  v,
+  v = MISSING,
   format,
 }: {
   label: string;
-  v: FundamentalValue;
+  /** Optional so an older API without the field renders "—" instead of failing. */
+  v?: FundamentalValue;
   format: (n: number) => string;
 }) {
   const meta = statusMeta[v.status] ?? statusMeta.missing;

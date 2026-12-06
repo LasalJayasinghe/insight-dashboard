@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { COIN_META } from "@/components/crypto/market-format";
 import { apiErrorMessage } from "@/lib/api-error";
+import { assetClassOf, GRAMS_PER_TROY_OUNCE } from "@/lib/asset-classes";
 import { cn } from "@/lib/utils";
 import {
   portfolioService,
@@ -32,8 +33,6 @@ import { fmt, fmtQty, signed, toneOf } from "./format";
 
 /** CSE charges per side (brokerage + CSE + CDS + SEC + STL) — the same rate the server applies. */
 const CSE_FEE_RATE = 0.0112;
-/** Binance spot fee used when none is entered. */
-const CRYPTO_FEE_RATE = 0.001;
 
 const label = "text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block";
 
@@ -57,6 +56,11 @@ export function TradeDialog({
   onSaved: (detail: PortfolioDetailDto) => void;
 }) {
   const isStock = detail.type === "Stocks";
+  const assetClass = assetClassOf(detail.type);
+  /** Metals and Forex pick from a fixed list (XAU / XAG, currency codes). */
+  const instruments = assetClass.instruments.filter((i) => i.symbol !== detail.baseCurrency);
+  const isMetal = detail.type === "Metals";
+  const feeRate = assetClass.defaultFeeRate;
   const ccy = detail.baseCurrency;
 
   const [side, setSide] = useState<TradeSide>(initialSide);
@@ -69,6 +73,8 @@ export function TradeDialog({
   const [saving, setSaving] = useState(false);
   const [stockOptions, setStockOptions] = useState<StockOption[]>([]);
   const [optionsLoading, setOptionsLoading] = useState(false);
+  /** Metals can be entered in grams; the server stores troy ounces. */
+  const [grams, setGrams] = useState(false);
 
   // Reset to what the opener asked for each time the dialog opens.
   useEffect(() => {
@@ -80,6 +86,7 @@ export function TradeDialog({
     setFee("");
     setUseCash(true);
     setNotes("");
+    setGrams(false);
   }, [open, initialSide, initialSymbol]);
 
   useEffect(() => {
@@ -101,8 +108,10 @@ export function TradeDialog({
   }, [open, isStock, stockOptions.length]);
 
   const holding = detail.holdings.find((h) => h.symbol.toUpperCase() === symbol.toUpperCase());
-  const qty = parseFloat(quantity);
-  const px = parseFloat(price);
+  // In grams mode the inputs are per gram; convert to troy oz for the server and the maths.
+  const unitFactor = isMetal && grams ? GRAMS_PER_TROY_OUNCE : 1;
+  const qty = parseFloat(quantity) / unitFactor;
+  const px = parseFloat(price) * unitFactor;
   const valid = qty > 0 && px > 0 && symbol !== "";
 
   // Mirrors the server's maths so the preview matches what gets recorded.
@@ -113,7 +122,7 @@ export function TradeDialog({
       ? gross * CSE_FEE_RATE
       : fee !== ""
         ? parseFloat(fee) || 0
-        : gross * CRYPTO_FEE_RATE;
+        : gross * feeRate;
     if (side === "Buy") {
       const total = gross + fees;
       return { gross, fees, cashEffect: -total, realized: null as number | null };
@@ -122,7 +131,7 @@ export function TradeDialog({
     const avg = holding?.averageBuyPrice ?? 0;
     const costBasis = isStock ? qty * avg * (1 + CSE_FEE_RATE) : qty * avg;
     return { gross, fees, cashEffect: proceeds, realized: holding ? proceeds - costBasis : null };
-  }, [qty, px, fee, side, isStock, holding]);
+  }, [qty, px, fee, side, isStock, holding, feeRate]);
 
   const cashAfter =
     preview && useCash ? detail.cashBalance + preview.cashEffect : detail.cashBalance;
@@ -163,7 +172,9 @@ export function TradeDialog({
           <DialogDescription>
             {isStock
               ? "CSE charges of 1.12% are applied on each side, as in the rest of the portfolio."
-              : "Exchange fee defaults to 0.1% — enter the real fee if it differed."}
+              : feeRate > 0
+                ? `Exchange fee defaults to ${feeRate * 100}% — enter the real fee if it differed.`
+                : "Enter any dealer fee or spread you paid; it is added to the cost."}
           </DialogDescription>
         </DialogHeader>
 
@@ -200,7 +211,15 @@ export function TradeDialog({
             <label className={label}>Symbol</label>
             <Select value={symbol} onValueChange={setSymbol}>
               <SelectTrigger className="font-mono uppercase">
-                <SelectValue placeholder={isStock ? "Select stock" : "Select coin"} />
+                <SelectValue
+                  placeholder={
+                    isStock
+                      ? "Select stock"
+                      : instruments.length > 0
+                        ? `Select ${isMetal ? "metal" : "currency"}`
+                        : "Select coin"
+                  }
+                />
               </SelectTrigger>
               <SelectContent>
                 {side === "Sell" ? (
@@ -232,6 +251,15 @@ export function TradeDialog({
                       </SelectItem>
                     ))
                   )
+                ) : instruments.length > 0 ? (
+                  instruments.map((i) => (
+                    <SelectItem key={i.symbol} value={i.symbol}>
+                      <div className="flex justify-between items-center w-full gap-8 min-w-[200px]">
+                        <span className="font-semibold">{i.symbol}</span>
+                        <span className="text-muted-foreground text-xs">{i.name}</span>
+                      </div>
+                    </SelectItem>
+                  ))
                 ) : (
                   Object.entries(COIN_META).map(([sym, meta]) => (
                     <SelectItem key={sym} value={sym}>
@@ -251,7 +279,7 @@ export function TradeDialog({
             {side === "Sell" && holding && (
               <button
                 type="button"
-                onClick={() => setQuantity(String(holding.quantity))}
+                onClick={() => setQuantity(String(holding.quantity * unitFactor))}
                 className="mt-1 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground cursor-pointer"
               >
                 Sell all {fmtQty(holding.quantity)} (avg {fmt(holding.averageBuyPrice, 4)})
@@ -259,21 +287,37 @@ export function TradeDialog({
             )}
           </div>
 
+          {isMetal && (
+            <label className="flex items-center justify-between gap-3 text-xs cursor-pointer">
+              <span className="text-muted-foreground">
+                Enter in grams{grams && ` (1 troy oz = ${GRAMS_PER_TROY_OUNCE.toFixed(2)} g)`}
+              </span>
+              <Switch checked={grams} onCheckedChange={setGrams} />
+            </label>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={label}>Quantity</label>
+              <label className={label}>
+                Quantity{isMetal ? ` (${grams ? "g" : "troy oz"})` : ""}
+              </label>
               <Input
                 type="number"
                 step="any"
                 min="0"
-                placeholder={isStock ? "e.g. 100" : "e.g. 0.0015"}
+                placeholder={
+                  isStock ? "e.g. 100" : isMetal ? (grams ? "e.g. 8" : "e.g. 1.5") : "e.g. 0.0015"
+                }
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 className="tabular"
               />
             </div>
             <div>
-              <label className={label}>Price ({ccy})</label>
+              <label className={label}>
+                Price ({ccy}
+                {isMetal ? ` / ${grams ? "g" : "oz"}` : ""})
+              </label>
               <Input
                 type="number"
                 step="any"
@@ -293,7 +337,13 @@ export function TradeDialog({
                 type="number"
                 step="any"
                 min="0"
-                placeholder={preview ? `${fmt(preview.gross * CRYPTO_FEE_RATE, 4)} (0.1%)` : "0.1%"}
+                placeholder={
+                  feeRate > 0
+                    ? preview
+                      ? `${fmt(preview.gross * feeRate, 4)} (${feeRate * 100}%)`
+                      : `${feeRate * 100}%`
+                    : "0"
+                }
                 value={fee}
                 onChange={(e) => setFee(e.target.value)}
                 className="tabular"

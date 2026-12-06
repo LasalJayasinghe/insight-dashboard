@@ -211,7 +211,13 @@ function AlgorithmDetailPage() {
             ) : (
               <>
                 <ChartPanel
-                  pair={data.trade?.pair ?? data.signals[0]?.pair ?? data.pair ?? "BTC/USDT"}
+                  pair={
+                    data.trade?.pair ??
+                    data.signals[0]?.pair ??
+                    // Multi-pair bots report a label ("Top 50 USDT"), not a symbol.
+                    (data.pair?.includes("/") ? data.pair : undefined) ??
+                    "BTC/USDT"
+                  }
                   bias={data.currentSignal}
                   interval={data.timeframe}
                 />

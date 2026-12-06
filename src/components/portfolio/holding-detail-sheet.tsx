@@ -143,7 +143,11 @@ export function HoldingDetailSheet({ holding, currency, isStock, signals, onOpen
               </>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Charts and technicals for crypto are on the Crypto page.
+                {h.assetType === "Crypto"
+                  ? "Charts and technicals for crypto are on the Crypto page."
+                  : h.assetType === "Metal"
+                    ? "Priced from COMEX gold / silver futures, converted at today's exchange rate."
+                    : "Valued at today's exchange rate; the dashboard's market pulse tracks it."}
               </p>
             )}
           </div>
