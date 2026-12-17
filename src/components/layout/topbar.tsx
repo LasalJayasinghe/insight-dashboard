@@ -152,7 +152,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
 
   return (
     <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-hairline bg-background/90 backdrop-blur-md">
-      <div className="grid h-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 md:px-5">
+      <div className="grid h-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:gap-3 md:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <IconButton label="Toggle navigation" onClick={onToggleSidebar}>
             <Menu className="size-4" />
@@ -163,8 +163,8 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
           </div>
         </div>
 
-        {/* Search */}
-        <div ref={searchContainerRef} className="relative mx-auto hidden w-full max-w-xl sm:block">
+        {/* Search (shown on phones too; the results drop down full-width there) */}
+        <div ref={searchContainerRef} className="relative mx-auto w-full max-w-xl">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -179,7 +179,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
                 if (e.key === "Escape") setIsOpen(false);
               }}
               placeholder="Search a symbol — COMBANK, JKH, LOLC…"
-              className="w-full border border-hairline bg-card py-2.5 pr-9 pl-9 font-mono text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
+              className="w-full border border-hairline bg-card py-2.5 pr-9 pl-9 font-mono text-base sm:text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
             />
             {search && (
               <button
@@ -196,10 +196,10 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
           </div>
 
           {isOpen && search.trim().length > 0 && (
-            <div className="animate-in fade-in-0 absolute inset-x-0 top-full z-50 mt-1 border border-hairline bg-popover shadow-card duration-150">
+            <div className="animate-in fade-in-0 fixed inset-x-2 top-16 z-50 border sm:absolute sm:inset-x-0 sm:top-full sm:mt-1 border-hairline bg-popover shadow-card duration-150">
               <div className="flex items-center justify-between border-b border-hairline px-3 py-2">
                 <span className="label-caps">Results</span>
-                <span className="label-caps opacity-60">Enter to view</span>
+                <span className="label-caps hidden opacity-60 sm:inline">Enter to view</span>
               </div>
 
               <div className="max-h-72 overflow-y-auto">
@@ -224,7 +224,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
                         className="group flex w-full items-center justify-between gap-3 border-b border-hairline/60 px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-secondary"
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <span className="w-24 shrink-0 truncate font-mono text-xs font-semibold">
+                          <span className="w-20 shrink-0 truncate font-mono text-xs font-semibold sm:w-24">
                             {s.symbol}
                           </span>
                           <span className="min-w-0 truncate text-xs text-muted-foreground">
@@ -261,12 +261,12 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
         </div>
 
         {/* Right */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <IconButton label="Toggle theme" onClick={toggle}>
             {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </IconButton>
 
-          <IconButton label="Notifications">
+          <IconButton label="Notifications" className="hidden sm:grid">
             <Bell className="size-4" />
             <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-accent" />
           </IconButton>
@@ -275,7 +275,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex cursor-pointer items-center gap-2 border border-hairline bg-card py-1 pr-3 pl-1 transition-colors hover:bg-secondary"
+                className="flex cursor-pointer items-center gap-2 border border-hairline bg-card p-1 transition-colors hover:bg-secondary md:pr-3"
               >
                 <Avatar className="size-7 rounded-none">
                   <AvatarFallback className="rounded-none bg-primary font-mono text-[11px] font-semibold text-primary-foreground">

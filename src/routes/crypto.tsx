@@ -216,7 +216,7 @@ function CryptoPage() {
     <AppShell>
       <div className="space-y-5">
         {/* ── Header ─────────────────────────────────────────────────────────── */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <div
               className={cn(
@@ -230,7 +230,7 @@ function CryptoPage() {
             />
             <Bitcoin className="size-6 text-[#f7931a]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-xl font-bold tracking-tight">Crypto Trading Terminal</h1>
             <p className="text-xs text-muted-foreground">
               Live market data · EMA RSI strategy · Whale radar
@@ -288,7 +288,7 @@ function CryptoPage() {
               ))}
             </select>
 
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {INTERVALS.map((iv) => (
                 <button
                   key={iv}
@@ -311,7 +311,7 @@ function CryptoPage() {
             </span>
 
             {/* Legend */}
-            <div className="ml-auto flex items-center gap-3 text-[10px] text-muted-foreground font-mono">
+            <div className="flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground font-mono sm:ml-auto">
               {[
                 ["EMA 9", "#ffd740"],
                 ["EMA 21", "#40c4ff"],

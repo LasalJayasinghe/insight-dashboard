@@ -132,7 +132,7 @@ export function Sidebar({ open, mobileOpen = false, onCloseMobile }: SidebarProp
     <>
       <aside
         className={cn(
-          "z-30 hidden h-screen shrink-0 select-none transition-all duration-300 md:block",
+          "z-30 hidden h-dvh shrink-0 select-none transition-all duration-300 md:block",
           open ? "w-56" : "w-[68px]",
         )}
       >

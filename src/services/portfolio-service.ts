@@ -211,7 +211,9 @@ export type HistoryRange = "1D" | "1W" | "1M" | "3M" | "1Y" | "ALL";
 export interface PortfolioHistoryDto {
   range: HistoryRange;
   portfolioId: number | null; // null = aggregated net worth
-  interval: "hour" | "day";
+  interval: "hour" | "15min" | "day"; // "15min" = Stocks portfolio, captured during CSE hours
+  /** Stocks (CSE) portfolio: points exist only while the market is open (09:30–14:30 Colombo). */
+  marketHours: boolean;
   startValueLkr: number;
   endValueLkr: number;
   changeLkr: number;

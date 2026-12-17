@@ -96,13 +96,16 @@ export function Masthead({
   actions?: ReactNode;
 }) {
   return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-hairline pb-5">
+    // Phones: actions drop under the title, and the title wraps instead of being cut off.
+    <header className="grid grid-cols-1 items-end gap-4 border-b border-hairline pb-5 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
-        <span className="label-caps">{eyebrow}</span>
-        <h1 className="mt-2 truncate font-display text-3xl font-bold md:text-[2.6rem]">{title}</h1>
+        <span className="label-caps leading-normal">{eyebrow}</span>
+        <h1 className="mt-2 font-display text-2xl font-bold break-words sm:truncate sm:text-3xl md:text-[2.6rem]">
+          {title}
+        </h1>
         {meta && <div className="mt-2 text-sm text-muted-foreground">{meta}</div>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
     </header>
   );
 }

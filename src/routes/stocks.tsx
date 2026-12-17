@@ -161,7 +161,7 @@ function StocksPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {viewMode === "detail" && (
               <button
                 onClick={() => setViewMode("overview")}
@@ -194,7 +194,7 @@ function StocksPage() {
 
             {/* Top Clickable Tickers Carousel Strip */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono text-muted-foreground uppercase tracking-wider font-semibold">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs font-mono text-muted-foreground uppercase tracking-wider font-semibold">
                 <span>Top Tickers</span>
                 <span className="text-[10px] lowercase text-muted-foreground/70">
                   Click symbol to view interactive chart

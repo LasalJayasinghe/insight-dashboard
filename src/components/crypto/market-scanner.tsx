@@ -37,7 +37,7 @@ export function MarketScanner({ results, loading, onRefresh }: MarketScannerProp
         </button>
       </div>
 
-      <div className="overflow-hidden">
+      <div className="overflow-x-auto">
         {loading ? (
           <div className="flex items-center gap-2 justify-center py-10 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" /> Scanning markets…

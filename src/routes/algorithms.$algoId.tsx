@@ -106,7 +106,7 @@ function AlgorithmDetailPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link to="/algorithms">
               <Button variant="outline" size="sm">
                 All algorithms

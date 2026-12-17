@@ -189,8 +189,8 @@ function WatchlistPage() {
               Symbols you're tracking in real time.
             </p>
           </div>
-          <div className="flex gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap gap-2">
+            <div className="relative w-full md:w-auto">
               <Search className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 placeholder="Filter symbols..."

@@ -232,13 +232,13 @@ export function MarketNewsFeed({
         </div>
 
         {!symbolFilter && (
-          <div className="mt-3 flex items-center gap-4 border-b border-hairline">
+          <div className="scrollbar-thin mt-3 flex items-center gap-4 overflow-x-auto border-b border-hairline">
             {CATEGORIES.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveCategory(tab.id)}
                 className={cn(
-                  "-mb-px border-b-2 pb-1.5 font-mono text-[10px] font-medium uppercase tracking-wider transition-colors",
+                  "-mb-px shrink-0 border-b-2 pb-1.5 font-mono text-[10px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors",
                   activeCategory === tab.id
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground",

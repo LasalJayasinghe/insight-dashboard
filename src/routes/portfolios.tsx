@@ -256,7 +256,7 @@ function PortfolioPanel({
   if (!detail) return null;
 
   const actions = (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {isStock && (
         <>
           <input
@@ -297,7 +297,7 @@ function PortfolioPanel({
           {detail.baseCurrency} {fmt(detail.cashBalance)}
         </span>
       </div>
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex flex-wrap items-center gap-1.5">
         <Button size="sm" variant="outline" onClick={() => setCashAction("Deposit")}>
           Deposit
         </Button>
@@ -745,12 +745,12 @@ function PortfoliosPage() {
         )}
 
         {/* Filter Tabs */}
-        <div className="flex items-center gap-1 bg-muted/30 rounded-xl p-1 w-fit">
+        <div className="flex max-w-full items-center gap-1 overflow-x-auto bg-muted/30 rounded-xl p-1 w-fit scrollbar-thin">
           {(["All", ...ASSET_CLASSES.map((c) => c.type)] as const).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 filter === f
                   ? "bg-primary/10 text-primary border border-primary/20"
                   : "text-muted-foreground hover:text-foreground"

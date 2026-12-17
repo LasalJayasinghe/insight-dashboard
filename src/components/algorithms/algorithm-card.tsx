@@ -80,7 +80,7 @@ export function AlgorithmCard({ algorithm }: Props) {
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-3 gap-4">
+        <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
           <Stat
             label="Total PnL"
             value={formatUsd(algorithm.totalPnl)}
@@ -140,13 +140,13 @@ function Stat({
   tone?: "success" | "destructive";
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
         {label}
       </p>
       <p
         className={cn(
-          "mt-1 text-lg font-semibold tabular tracking-tight",
+          "mt-1 text-base font-semibold tabular tracking-tight break-words sm:text-lg",
           tone === "success" && "text-success",
           tone === "destructive" && "text-destructive",
         )}
@@ -174,7 +174,7 @@ function BtcBenchmark({ algorithm }: { algorithm: Algorithm }) {
       <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
         vs holding BTC{since ? ` since ${since}` : ""}
       </p>
-      <div className="mt-2 grid grid-cols-3 gap-4">
+      <div className="mt-2 grid grid-cols-3 gap-3 sm:gap-4">
         <Stat
           label="Algo value"
           value={formatUsd(algorithm.equity)}

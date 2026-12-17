@@ -58,6 +58,10 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
   }, [range, portfolioId]);
 
   const daily = history?.interval === "day";
+  const marketHours = history?.marketHours ?? false;
+  // CSE points are evenly spaced across sessions, so the same times repeat day after day:
+  // past a single session, the label needs the date as well.
+  const datedTimes = marketHours && !daily && range !== "1D";
 
   const data = useMemo(
     () =>
@@ -67,7 +71,14 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
           at: at.getTime(),
           label: daily
             ? at.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
-            : at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+            : datedTimes
+              ? at.toLocaleString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
+              : at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
           full: at.toLocaleString("en-GB", {
             day: "2-digit",
             month: "short",
@@ -77,7 +88,7 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
           value: p.valueLkr,
         };
       }),
-    [history, daily],
+    [history, daily, datedTimes],
   );
 
   const changePercent = history?.changePercent ?? 0;
@@ -143,7 +154,9 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
           <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
             <p className="text-sm font-medium">Not enough history yet</p>
             <p className="text-xs text-muted-foreground">
-              Value is snapshotted every hour — the curve fills in as those pile up.
+              {marketHours
+                ? "Value is snapshotted every 15 minutes while the CSE is open — the curve fills in as those pile up."
+                : "Value is snapshotted every hour — the curve fills in as those pile up."}
             </p>
           </div>
         ) : (
@@ -197,7 +210,14 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
       </div>
 
       <p className="mt-3 font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
-        {daily ? "One point per day (last snapshot)" : "Hourly snapshots"} · LKR
+        {daily
+          ? "One point per day (last snapshot)"
+          : marketHours
+            ? range === "1D"
+              ? "Latest CSE session · 15-min snapshots"
+              : "Market-hours snapshots (09:30–14:30) · every 15 min"
+            : "Hourly snapshots"}{" "}
+        · LKR
       </p>
     </Cell>
   );

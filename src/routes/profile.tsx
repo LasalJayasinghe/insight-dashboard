@@ -214,8 +214,8 @@ function ProfilePage() {
                     <Camera className="size-4" />
                   </button>
                 </div>
-                <div>
-                  <p className="font-semibold">
+                <div className="min-w-0">
+                  <p className="font-semibold break-words">
                     {profile.firstName || profile.lastName
                       ? `${profile.firstName} ${profile.lastName}`.trim()
                       : profile.username || "Your profile"}

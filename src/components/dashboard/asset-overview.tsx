@@ -68,7 +68,7 @@ function Kpi({
       {loading ? (
         <Skeleton className="mt-3 h-8 w-40" />
       ) : (
-        <Figure size="md" className="mt-2 whitespace-nowrap" value={value} />
+        <Figure size="md" className="mt-2 whitespace-nowrap text-2xl sm:text-3xl" value={value} />
       )}
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {delta != null && !loading && <Delta value={delta} />}
@@ -166,10 +166,10 @@ export function MarketPulse({ items, loading }: { items: PulseItemDto[]; loading
                   )}
                 />
               </div>
-              <div className="mt-2 font-display text-xl font-bold tabular-nums">
+              <div className="mt-2 font-display text-lg font-bold tabular-nums break-words sm:text-xl">
                 {pulsePrice(p)}
               </div>
-              <div className="mt-1 flex items-center justify-between gap-2">
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <Delta value={p.changePercent} />
                 <span className="text-[10px] text-muted-foreground">
                   {assetClassOf(p.assetClass).label} · {p.unit}
