@@ -1,5 +1,6 @@
 import axiosClient from "./apiClient";
 import { tokenService } from "./tokenService";
+import { notifySessionChanged } from "@/lib/auth";
 
 export const login = async (Username: string, Password: string) => {
   const { data } = await axiosClient.post("/auth/login", {
@@ -12,6 +13,7 @@ export const login = async (Username: string, Password: string) => {
   localStorage.setItem("lastName", data.lastName);
   localStorage.setItem("refreshToken", data.refreshToken);
 
+  notifySessionChanged();
   return { ok: true, ...data };
 };
 
@@ -25,6 +27,7 @@ export const googleLogin = async (idToken: string) => {
   localStorage.setItem("lastName", data.lastName);
   localStorage.setItem("refreshToken", data.refreshToken);
 
+  notifySessionChanged();
   return { ok: true, ...data };
 };
 
@@ -60,6 +63,7 @@ export const registerWithOtp = async (
     }
   }
 
+  notifySessionChanged();
   return { ok: true, ...data };
 };
 

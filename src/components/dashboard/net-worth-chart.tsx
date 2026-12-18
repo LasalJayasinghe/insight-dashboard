@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Area,
   AreaChart,
@@ -12,11 +13,7 @@ import { Cell, CellLabel, Delta } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatRs } from "@/lib/format";
-import {
-  portfolioService,
-  type HistoryRange,
-  type PortfolioHistoryDto,
-} from "@/services/portfolio-service";
+import { portfolioService, type HistoryRange } from "@/services/portfolio-service";
 
 const RANGES: HistoryRange[] = ["1D", "1W", "1M", "3M", "1Y", "ALL"];
 
@@ -31,37 +28,28 @@ function compactRs(value: number) {
 
 export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
   const [range, setRange] = useState<HistoryRange>("1M");
-  const [history, setHistory] = useState<PortfolioHistoryDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  // Each range is cached, so flipping back to one already viewed is instant; while a new range
+  // loads, the previous curve stays on screen (dimmed) instead of collapsing to a skeleton.
+  const q = useQuery({
+    queryKey: ["portfolio-history", portfolioId ?? "net-worth", range],
+    queryFn: () => portfolioService.getHistory(range, portfolioId),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+  const history = q.data ?? null;
+  const loading = q.isPending;
+  const error = q.isError && !history ? "Couldn't load value history." : null;
+  const switching = q.isFetching && q.isPlaceholderData;
 
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await portfolioService.getHistory(range, portfolioId);
-        if (!cancelled) setHistory(data);
-      } catch {
-        if (!cancelled) setError("Couldn't load value history.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [range, portfolioId]);
-
+  // Labels follow the range actually on screen (the previous one while a new range loads).
+  const shownRange = history?.range ?? range;
   const daily = history?.interval === "day";
   const marketHours = history?.marketHours ?? false;
   // CSE points are evenly spaced across sessions, so the same times repeat day after day:
   // past a single session, the label needs the date as well.
-  const datedTimes = marketHours && !daily && range !== "1D";
+  const datedTimes = marketHours && !daily && shownRange !== "1D";
+  const benchmark = history?.benchmark ?? null;
 
   const data = useMemo(
     () =>
@@ -86,6 +74,7 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
             minute: "2-digit",
           }),
           value: p.valueLkr,
+          benchmark: p.benchmarkLkr ?? null,
         };
       }),
     [history, daily, datedTimes],
@@ -116,14 +105,20 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
                   )}
                 >
                   {up ? "+" : ""}
-                  {formatRs(changeLkr)} over {range === "ALL" ? "all time" : range}
+                  {formatRs(changeLkr)} over {shownRange === "ALL" ? "all time" : shownRange}
                 </span>
+                {benchmark && history?.benchmarkChangePercent != null && (
+                  <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                    {benchmark} {history.benchmarkChangePercent >= 0 ? "+" : ""}
+                    {history.benchmarkChangePercent.toFixed(2)}%
+                  </span>
+                )}
               </>
             )}
           </div>
         </div>
 
-        <div className="flex gap-1 rounded-lg bg-muted/50 p-1">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted/50 p-1">
           {RANGES.map((r) => (
             <button
               key={r}
@@ -143,7 +138,10 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
         </div>
       </div>
 
-      <div className="mt-5 h-64 w-full">
+      <div
+        className={cn("mt-5 h-64 w-full transition-opacity", switching && "opacity-50")}
+        aria-busy={switching}
+      >
         {loading ? (
           <Skeleton className="h-full w-full" />
         ) : error ? (
@@ -195,7 +193,10 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
                 }}
                 labelStyle={{ color: "var(--color-muted-foreground)" }}
                 labelFormatter={(_label, payload) => payload?.[0]?.payload?.full ?? ""}
-                formatter={(value: number) => [formatRs(value), "Value"]}
+                formatter={(value: number, name: string) => [
+                  formatRs(value),
+                  name === "benchmark" ? `${benchmark} (same start)` : "Value",
+                ]}
               />
               <Area
                 type="monotone"
@@ -203,7 +204,20 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
                 stroke="var(--color-primary)"
                 strokeWidth={2}
                 fill="url(#netWorthGrad)"
+                isAnimationActive={false}
               />
+              {benchmark && (
+                <Area
+                  type="monotone"
+                  dataKey="benchmark"
+                  stroke="var(--color-muted-foreground)"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  fill="none"
+                  connectNulls
+                  isAnimationActive={false}
+                />
+              )}
             </AreaChart>
           </ResponsiveContainer>
         )}
@@ -213,11 +227,12 @@ export function NetWorthChart({ portfolioId }: { portfolioId?: number }) {
         {daily
           ? "One point per day (last snapshot)"
           : marketHours
-            ? range === "1D"
+            ? shownRange === "1D"
               ? "Latest CSE session · 15-min snapshots"
               : "Market-hours snapshots (09:30–14:30) · every 15 min"
             : "Hourly snapshots"}{" "}
         · LKR
+        {benchmark && ` · dashed: ${benchmark} from the same starting value`}
       </p>
     </Cell>
   );

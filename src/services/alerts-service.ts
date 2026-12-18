@@ -23,7 +23,23 @@ function toAlert(a: ApiAlert): StockAlert {
   };
 }
 
+/** An alert that fired recently (GET /alerts/recent-triggers): feeds the header's notification bell. */
+export interface TriggeredAlert {
+  id: number;
+  symbol: string;
+  label: string | null;
+  targetPrice: number;
+  isAbove: boolean;
+  assetType: string;
+  lastTriggeredAt: string;
+}
+
 export const alertsService = {
+  async recentTriggers(limit = 20): Promise<TriggeredAlert[]> {
+    const res = await apiClient.get<TriggeredAlert[]>("/alerts/recent-triggers", { params: { limit } });
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
   async list(): Promise<StockAlert[]> {
     const res = await apiClient.get<ApiAlert[]>("/alerts");
     return res.data.map(toAlert);

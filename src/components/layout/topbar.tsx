@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { Bell, Menu, Moon, Search, Sun, ChevronRight } from "lucide-react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { Menu, Moon, Search, Sun, ChevronRight } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -12,8 +12,9 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTheme } from "@/hooks/use-theme";
 import { logout } from "@/lib/auth";
-import { watchlistService, type StockOption } from "@/services/watchlist-service";
-import { stockService, type IntradayPoint } from "@/services/stock-service";
+import type { IntradayPoint } from "@/services/stock-service";
+import { useIntraday, useStockOptions } from "@/hooks/use-market-queries";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { formatRs } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SkeletonRows } from "@/components/ui/skeleton";
@@ -54,45 +55,24 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
 
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  const [stocks, setStocks] = useState<StockOption[]>([]);
-  const [intradayMap, setIntradayMap] = useState<Record<string, IntradayPoint>>({});
-  const [loading, setLoading] = useState(false);
   const [clock, setClock] = useState("");
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
+  // Loaded the first time someone types in the search box (not on every page load), then shared
+  // through the query cache across pages.
+  const [searchUsed, setSearchUsed] = useState(false);
   useEffect(() => {
-    let cancelled = false;
-
-    const loadStockData = async () => {
-      setLoading(true);
-      try {
-        const [options, intradayData] = await Promise.all([
-          watchlistService.listStockOptions().catch(() => []),
-          stockService.getIntraday().catch(() => []),
-        ]);
-
-        if (cancelled) return;
-
-        setStocks(options);
-
-        const map: Record<string, IntradayPoint> = {};
-        for (const item of intradayData) {
-          map[item.symbol.toUpperCase()] = item;
-        }
-        setIntradayMap(map);
-      } catch {
-        // Fallback
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void loadStockData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (search.trim()) setSearchUsed(true);
+  }, [search]);
+  const stockOptionsQ = useStockOptions(searchUsed);
+  const intradayQ = useIntraday(searchUsed);
+  const stocks = stockOptionsQ.data ?? [];
+  const loading = searchUsed && stockOptionsQ.isPending;
+  const intradayMap = useMemo(() => {
+    const map: Record<string, IntradayPoint> = {};
+    for (const item of intradayQ.data ?? []) map[item.symbol.toUpperCase()] = item;
+    return map;
+  }, [intradayQ.data]);
 
   useEffect(() => {
     const tick = () =>
@@ -133,7 +113,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
   };
 
   const handleSignOut = async () => {
-    logout();
+    await logout();
     await navigate({ to: "/login" });
   };
 
@@ -266,10 +246,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
             {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </IconButton>
 
-          <IconButton label="Notifications" className="hidden sm:grid">
-            <Bell className="size-4" />
-            <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-accent" />
-          </IconButton>
+          <NotificationBell />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

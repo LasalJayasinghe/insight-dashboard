@@ -1,6 +1,8 @@
 import { MostActivePanel } from "@/components/stocks/most-active";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { intradayQuery } from "@/hooks/use-market-queries";
 import { z } from "zod";
 import { AppShell } from "@/components/layout/app-shell";
 import { StockCards } from "@/components/stocks/stock-cards";
@@ -104,9 +106,12 @@ function StocksPage() {
     };
   }, []);
 
-  const loadPanels = useCallback(async () => {
+  const queryClient = useQueryClient();
+  // Intraday prices go through the shared cache (the header search uses the same list), so coming
+  // back to this page within a minute costs no request; Refresh forces a fresh copy.
+  const loadPanels = useCallback(async (force = false) => {
     const [intradayResult, watchlistResult, dividendResult] = await Promise.all([
-      stockService.getIntraday().catch(() => []),
+      queryClient.fetchQuery(force ? { ...intradayQuery, staleTime: 0 } : intradayQuery).catch(() => []),
       watchlistService.list().catch(() => []),
       dividendService.getUpcoming(20).catch(() => []),
     ]);
@@ -117,7 +122,7 @@ function StocksPage() {
     setWatchlistStocks(watchlistResult);
     setDividends(dividendResult);
     setPanelsLoading(false);
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     void loadPanels();
@@ -127,7 +132,7 @@ function StocksPage() {
   // watchlist and dividend panels showing whatever they loaded on mount.
   const handleRefresh = useCallback(() => {
     refresh();
-    void loadPanels();
+    void loadPanels(true);
   }, [refresh, loadPanels]);
 
   const activeSymbol = selectedSymbol || (tickers.length > 0 ? tickers[0].symbol : "");

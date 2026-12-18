@@ -1,7 +1,50 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, CalendarPlus } from "lucide-react";
 import type { HoldingDividendDto } from "@/services/portfolio-service";
-import { formatCalendarDate } from "@/lib/format";
+import { daysUntilCalendarDate, formatCalendarDate } from "@/lib/format";
+import { downloadIcs } from "@/lib/ics";
+import { cn } from "@/lib/utils";
 import { fmt } from "./format";
+
+function DaysLeft({ date }: { date: string }) {
+  const days = daysUntilCalendarDate(date);
+  if (days === null || days < 0) return null;
+  return (
+    <span
+      className={cn(
+        "ml-1.5 rounded px-1 py-px font-mono text-[10px] font-semibold",
+        days <= 3 ? "bg-amber-500/10 text-amber-500" : "bg-primary/10 text-primary",
+      )}
+    >
+      {days === 0 ? "today" : `${days}d`}
+    </span>
+  );
+}
+
+function exportCalendar(items: HoldingDividendDto[], currency: string) {
+  const events = items.flatMap((d) => {
+    const key = `${d.symbol}-${d.recordDate}-${d.dividendPerShare}`;
+    const payout = `${currency} ${fmt(d.expectedPayout)} expected on ${fmt(d.quantity, 0)} shares`;
+    return [
+      {
+        uid: `hold-div-${key}-record`,
+        date: d.recordDate,
+        title: `Record date: ${d.symbol} dividend`,
+        description: `${payout} (${fmt(d.dividendPerShare)}/share, before withholding tax). Hold the shares on this date.`,
+      },
+      ...(d.paymentDate
+        ? [
+            {
+              uid: `hold-div-${key}-pay`,
+              date: d.paymentDate,
+              title: `Dividend payment: ${d.symbol}`,
+              description: payout,
+            },
+          ]
+        : []),
+    ];
+  });
+  downloadIcs(events, "portfolio-dividends", "Portfolio dividends");
+}
 
 /** Announced dividends for stocks in this portfolio, with the payout expected from the held quantity. */
 export function HoldingDividends({
@@ -18,6 +61,17 @@ export function HoldingDividends({
       <div className="flex items-center gap-2 mb-3">
         <CalendarClock className="size-4 text-primary" />
         <h3 className="text-sm font-semibold">Upcoming dividends on your holdings</h3>
+        {!loading && items.length > 0 && (
+          <button
+            type="button"
+            onClick={() => exportCalendar(items, currency)}
+            title="Download record and payment dates as a calendar file (.ics)"
+            className="ml-auto inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-border/50 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            <CalendarPlus className="size-3.5" />
+            <span className="hidden sm:inline">Add to calendar</span>
+          </button>
+        )}
       </div>
 
       {loading ? (
@@ -51,7 +105,10 @@ export function HoldingDividends({
                   <td className="py-2 text-right tabular font-semibold text-success">
                     {currency} {fmt(d.expectedPayout)}
                   </td>
-                  <td className="py-2 text-right tabular">{formatCalendarDate(d.recordDate)}</td>
+                  <td className="py-2 text-right tabular whitespace-nowrap">
+                    {formatCalendarDate(d.recordDate)}
+                    <DaysLeft date={d.recordDate} />
+                  </td>
                   <td className="py-2 text-right tabular">
                     {d.paymentDate ? formatCalendarDate(d.paymentDate) : (d.paymentDateRaw ?? "—")}
                   </td>

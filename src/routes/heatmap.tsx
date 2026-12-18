@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, Link, useNavigate } from "@tanstack/react-router";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutGrid, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
@@ -45,13 +45,11 @@ export const Route = createFileRoute("/heatmap")({
 });
 
 function HeatmapRoute() {
-  const [client] = useState(() => new QueryClient());
+  // Uses the app-wide QueryClient from __root.tsx.
   return (
-    <QueryClientProvider client={client}>
-      <AppShell>
-        <HeatmapPage />
-      </AppShell>
-    </QueryClientProvider>
+    <AppShell>
+      <HeatmapPage />
+    </AppShell>
   );
 }
 

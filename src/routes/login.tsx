@@ -278,7 +278,9 @@ function LoginPage() {
       setMode("forgot-otp");
     } catch (err) {
       console.error(err);
-      setErrors({ email: apiErrorMessage(err, "No account found with this email.") });
+      // The API no longer says whether an account exists (that let anyone probe for users), so a
+      // failure here is a send problem or a rate limit, never "no such account".
+      setErrors({ email: apiErrorMessage(err, "Couldn't send the reset code. Try again shortly.") });
       setStatus("error");
     }
   };

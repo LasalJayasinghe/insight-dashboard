@@ -199,11 +199,13 @@ export interface DashboardOverviewDto {
 
 /** One hourly snapshot of portfolio value, written server-side by PortfolioSnapshotJob. */
 export interface PortfolioHistoryPointDto {
-  capturedAt: string; // ISO-8601 UTC, top of the hour
+  capturedAt: string; // ISO-8601 UTC: top of the hour, or a quarter-hour for Stocks portfolios
   valueLkr: number;
   valueUsdt: number;
   profitLossLkr: number;
   profitLossUsdt: number;
+  /** Stocks portfolios, daily ranges: the start value moved in line with the ASPI. */
+  benchmarkLkr?: number | null;
 }
 
 export type HistoryRange = "1D" | "1W" | "1M" | "3M" | "1Y" | "ALL";
@@ -214,6 +216,9 @@ export interface PortfolioHistoryDto {
   interval: "hour" | "15min" | "day"; // "15min" = Stocks portfolio, captured during CSE hours
   /** Stocks (CSE) portfolio: points exist only while the market is open (09:30–14:30 Colombo). */
   marketHours: boolean;
+  /** "ASPI" when points carry benchmarkLkr. */
+  benchmark?: string | null;
+  benchmarkChangePercent?: number | null;
   startValueLkr: number;
   endValueLkr: number;
   changeLkr: number;

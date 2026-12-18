@@ -48,7 +48,7 @@ export function Sidebar({ open, mobileOpen = false, onCloseMobile }: SidebarProp
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
-    logout();
+    await logout();
     await navigate({ to: "/login" });
   };
 
@@ -119,6 +119,7 @@ export function Sidebar({ open, mobileOpen = false, onCloseMobile }: SidebarProp
         <button
           type="button"
           onClick={handleSignOut}
+          aria-label="Sign out"
           className="flex w-full cursor-pointer items-center gap-3 px-1 py-2 text-[13px] text-sidebar-foreground/70 transition-colors hover:text-destructive"
         >
           <LogOut className="size-4 shrink-0" />

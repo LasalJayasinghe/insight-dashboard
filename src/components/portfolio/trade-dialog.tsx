@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +29,8 @@ import {
   type PortfolioDetailDto,
   type TradeSide,
 } from "@/services/portfolio-service";
-import { watchlistService, type StockOption } from "@/services/watchlist-service";
+import type { StockOption } from "@/services/watchlist-service";
+import { stockOptionsQuery } from "@/hooks/use-market-queries";
 import { fmt, fmtQty, signed, toneOf } from "./format";
 
 /** CSE charges per side (brokerage + CSE + CDS + SEC + STL) — the same rate the server applies. */
@@ -63,6 +65,7 @@ export function TradeDialog({
   const feeRate = assetClass.defaultFeeRate;
   const ccy = detail.baseCurrency;
 
+  const queryClient = useQueryClient();
   const [side, setSide] = useState<TradeSide>(initialSide);
   const [symbol, setSymbol] = useState(initialSymbol ?? "");
   const [quantity, setQuantity] = useState("");
@@ -93,8 +96,9 @@ export function TradeDialog({
     if (!open || !isStock || stockOptions.length > 0) return;
     let cancelled = false;
     setOptionsLoading(true);
-    watchlistService
-      .listStockOptions()
+    // Shared, hour-long cache: after the first load the list opens instantly everywhere.
+    queryClient
+      .fetchQuery(stockOptionsQuery)
       .then((data) => {
         if (!cancelled) setStockOptions(data);
       })
@@ -105,7 +109,7 @@ export function TradeDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, isStock, stockOptions.length]);
+  }, [open, isStock, stockOptions.length, queryClient]);
 
   const holding = detail.holdings.find((h) => h.symbol.toUpperCase() === symbol.toUpperCase());
   // In grams mode the inputs are per gram; convert to troy oz for the server and the maths.

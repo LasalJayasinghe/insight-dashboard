@@ -1,5 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { stockOptionsQuery } from "@/hooks/use-market-queries";
 import { AppShell } from "@/components/layout/app-shell";
 import { WatchlistTable } from "@/components/dashboard/watchlist-table";
 import { Card } from "@/components/ui/card";
@@ -57,6 +59,7 @@ function WatchlistPage() {
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
 
+  const queryClient = useQueryClient();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [options, setOptions] = useState<StockOption[]>([]);
@@ -106,7 +109,7 @@ function WatchlistPage() {
     if (options.length > 0) return;
     setOptionsLoading(true);
     try {
-      const data = await watchlistService.listStockOptions();
+      const data = await queryClient.fetchQuery(stockOptionsQuery);
       setOptions(data);
     } catch {
       toast.error("Failed to load stock list");

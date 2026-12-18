@@ -1,10 +1,31 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, Coins } from "lucide-react";
+import { CalendarDays, CalendarPlus, Coins } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { daysUntilCalendarDate, formatCalendarDate, formatRs } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { downloadIcs } from "@/lib/ics";
 import type { DividendItem } from "@/services/dividend-service";
+
+function exportCalendar(items: DividendItem[]) {
+  const events = items.flatMap((d) => {
+    const dps = d.votingDivPerShare || d.nonVotingDivPerShare;
+    const what = `${d.symbol} dividend Rs ${dps}/share`;
+    const about = `${d.companyName}${d.financialYear ? ` (FY ${d.financialYear})` : ""}`;
+    return [
+      {
+        uid: `div-${d.id}-record`,
+        date: d.recordDate,
+        title: `Record date: ${what}`,
+        description: `${about}. Only shareholders on the register on this date receive the dividend.`,
+      },
+      ...(d.paymentDate
+        ? [{ uid: `div-${d.id}-pay`, date: d.paymentDate, title: `Payment: ${what}`, description: about }]
+        : []),
+    ];
+  });
+  downloadIcs(events, "cse-dividends", "CSE dividends");
+}
 
 interface UpcomingDividendsProps {
   items: DividendItem[];
@@ -32,7 +53,13 @@ function CountdownBadge({ recordDate }: { recordDate: string }) {
   );
 }
 
-function UpcomingDividendsHeader({ count }: { count?: number }) {
+function UpcomingDividendsHeader({
+  count,
+  onExport,
+}: {
+  count?: number;
+  onExport?: () => void;
+}) {
   return (
     <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
       <div>
@@ -43,9 +70,22 @@ function UpcomingDividendsHeader({ count }: { count?: number }) {
         <p className="text-xs text-muted-foreground mt-0.5">Announced payouts by record date</p>
       </div>
       {count !== undefined && count > 0 && (
-        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-muted/80 text-muted-foreground font-medium border border-border/40">
-          {count} Upcoming
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-muted/80 text-muted-foreground font-medium border border-border/40">
+            {count} Upcoming
+          </span>
+          {onExport && (
+            <button
+              type="button"
+              onClick={onExport}
+              title="Download record and payment dates as a calendar file (.ics)"
+              aria-label="Add dividend dates to calendar"
+              className="grid size-7 cursor-pointer place-items-center rounded border border-border/40 text-muted-foreground hover:text-foreground"
+            >
+              <CalendarPlus className="size-3.5" />
+            </button>
+          )}
+        </div>
       )}
     </CardHeader>
   );
@@ -80,7 +120,7 @@ export function UpcomingDividends({
 
   return (
     <Card className="gradient-card border-border shadow-card h-105 flex flex-col">
-      <UpcomingDividendsHeader count={items.length} />
+      <UpcomingDividendsHeader count={items.length} onExport={() => exportCalendar(items)} />
       <CardContent className="p-0 flex-1 min-h-0">
         <ScrollArea className="h-85 px-6 pb-6">
           <div className="space-y-2.5">

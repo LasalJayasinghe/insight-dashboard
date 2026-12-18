@@ -1,6 +1,10 @@
+import { useEffect, useState } from "react";
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import { createQueryClient } from "@/lib/query-client";
+import { SESSION_CHANGED_EVENT } from "@/lib/auth";
 
 import { ENV } from "@/config/env";
 import appCss from "../styles.css?url";
@@ -68,10 +72,22 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  // Created per mount (not module-level) so server-side renders never share cached data between users.
+  const [queryClient] = useState(createQueryClient);
+
+  // Signing in or out drops everything cached, so one account's portfolios never flash up for the next.
+  useEffect(() => {
+    const clear = () => queryClient.clear();
+    window.addEventListener(SESSION_CHANGED_EVENT, clear);
+    return () => window.removeEventListener(SESSION_CHANGED_EVENT, clear);
+  }, [queryClient]);
+
   return (
-    <GoogleOAuthProvider clientId={ENV.GOOGLE_CLIENT_ID}>
-      <Outlet />
-      <Toaster richColors position="top-right" />
-    </GoogleOAuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <GoogleOAuthProvider clientId={ENV.GOOGLE_CLIENT_ID}>
+        <Outlet />
+        <Toaster richColors position="top-right" />
+      </GoogleOAuthProvider>
+    </QueryClientProvider>
   );
 }

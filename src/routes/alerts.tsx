@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,8 @@ import { isAuthenticated } from "@/lib/auth";
 import { Bell, Plus, Search, AlertTriangle, RefreshCw } from "lucide-react";
 import type { StockAlert } from "@/lib/types";
 import { alertSymbolLabel } from "@/lib/market-symbols";
-import { watchlistService, type StockOption } from "@/services/watchlist-service";
+import type { StockOption } from "@/services/watchlist-service";
+import { stockOptionsQuery } from "@/hooks/use-market-queries";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/alerts")({
@@ -45,6 +47,7 @@ export const Route = createFileRoute("/alerts")({
 
 function AlertsPage() {
   const { alerts, loading, error, refresh, create, update, remove } = useAlerts();
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<StockAlert | null>(null);
@@ -60,7 +63,7 @@ function AlertsPage() {
     const loadStockOptions = async () => {
       setStockOptionsLoading(true);
       try {
-        const data = await watchlistService.listStockOptions();
+        const data = await queryClient.fetchQuery(stockOptionsQuery);
         if (!cancelled) setStockOptions(data);
       } catch {
         if (!cancelled) toast.error("Failed to load stock names");
@@ -74,7 +77,7 @@ function AlertsPage() {
     return () => {
       cancelled = true;
     };
-  }, [modalOpen, stockOptions.length]);
+  }, [modalOpen, stockOptions.length, queryClient]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toUpperCase();

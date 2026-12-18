@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
 import { isAuthenticated } from "@/lib/auth";
 import { Masthead } from "@/components/ui/panel";
@@ -68,26 +68,15 @@ function newsCategoryFor(overview: DashboardOverviewDto | null) {
  */
 function DashboardPage() {
   const firstName = typeof window !== "undefined" ? localStorage.getItem("firstName") : "";
-  const [overview, setOverview] = useState<DashboardOverviewDto | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      const data = await portfolioService.getDashboard().catch(() => null);
-      if (!mounted) return;
-      if (data) setOverview(data);
-      setIsLoading(false);
-    };
-    void load();
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, REFRESH_MS);
-    return () => {
-      mounted = false;
-      clearInterval(t);
-    };
-  }, []);
+  // Cached across navigation (coming back to the dashboard shows the last overview at once, then
+  // refreshes); polling pauses while the tab is hidden.
+  const overviewQ = useQuery({
+    queryKey: ["dashboard", "overview"],
+    queryFn: () => portfolioService.getDashboard(),
+    refetchInterval: REFRESH_MS,
+  });
+  const overview: DashboardOverviewDto | null = overviewQ.data ?? null;
+  const isLoading = overviewQ.isPending;
 
   const nw = overview?.netWorth ?? null;
   const portfolioCount = nw?.portfolios.length ?? 0;
