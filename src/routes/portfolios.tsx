@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { AppShell } from "@/components/layout/app-shell";
@@ -24,6 +24,7 @@ import {
   RefreshCw,
   CircleDollarSign,
   Upload,
+  CalendarClock,
 } from "lucide-react";
 import {
   Dialog,
@@ -69,16 +70,18 @@ import { CashDialog } from "@/components/portfolio/cash-dialog";
 import { EditHoldingDialog } from "@/components/portfolio/edit-holding-dialog";
 import { TransactionsList } from "@/components/portfolio/transactions-list";
 import { HoldingDetailSheet } from "@/components/portfolio/holding-detail-sheet";
-import { HoldingDividends } from "@/components/portfolio/holding-dividends";
 import { HoldingsTable } from "@/components/portfolio/holdings-table";
 import { PnlBadge } from "@/components/portfolio/pnl-badge";
 import { PortfolioStats } from "@/components/portfolio/portfolio-stats";
+import { HoldingsHeatmap } from "@/components/heatmap/holdings-heatmap";
 import { fmt, signed, toneOf } from "@/components/portfolio/format";
 import { ASSET_CLASSES, assetClassOf, type PortfolioType } from "@/lib/asset-classes";
 
 /** `/portfolios?id=12` opens portfolio 12 (used by the dashboard links). */
 const portfoliosSearchSchema = z.object({
   id: z.coerce.number().int().positive().optional().catch(undefined),
+  /** "heatmap" shows every holding as one treemap (it used to be its own page). */
+  view: z.enum(["list", "heatmap"]).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/portfolios")({
@@ -316,6 +319,8 @@ function PortfolioPanel({
     </div>
   );
 
+  const upcomingDividendCount = insights?.upcomingDividends.length ?? 0;
+
   return (
     <div className="space-y-4 p-4">
       <PortfolioStats detail={detail} expectedDividends={insights?.expectedDividendIncome} />
@@ -350,16 +355,19 @@ function PortfolioPanel({
         </>
       )}
 
-      <div className={cn("grid gap-4", isStock && "lg:grid-cols-2")}>
-        {isStock && (
-          <HoldingDividends
-            items={insights?.upcomingDividends ?? []}
-            loading={insightsLoading && !insights}
-            currency={currency}
-          />
-        )}
-        <NetWorthChart portfolioId={portfolioId} />
-      </div>
+      {isStock && upcomingDividendCount > 0 && (
+        <Link
+          to="/income-report"
+          className="flex items-center gap-2 rounded-lg border border-border/50 px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+        >
+          <CalendarClock className="size-4 text-primary" />
+          {upcomingDividendCount} upcoming dividend{upcomingDividendCount === 1 ? "" : "s"} on
+          these holdings
+          <span className="ml-auto font-semibold">See them in Income →</span>
+        </Link>
+      )}
+
+      <NetWorthChart portfolioId={portfolioId} />
 
       <TransactionsList
         portfolioId={portfolioId}
@@ -544,7 +552,8 @@ function PortfolioCard({
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
 function PortfoliosPage() {
-  const { id: focusId } = Route.useSearch();
+  const { id: focusId, view = "list" } = Route.useSearch();
+  const navigate = useNavigate();
   const [portfolios, setPortfolios] = useState<PortfolioSummaryDto[]>([]);
   const [netWorth, setNetWorth] = useState<NetWorthOverviewDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -744,6 +753,41 @@ function PortfoliosPage() {
           </Card>
         )}
 
+        {/* List of portfolios, or every holding as one heatmap */}
+        <div
+          role="tablist"
+          aria-label="View"
+          className="flex w-fit rounded-lg bg-muted/50 p-0.5"
+        >
+          {(["list", "heatmap"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() =>
+                void navigate({
+                  to: "/portfolios",
+                  search: (s) => ({ ...s, view: v === "list" ? undefined : v }),
+                  replace: true,
+                })
+              }
+              className={cn(
+                "rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                view === v
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {v === "list" ? "Portfolios" : "Heatmap"}
+            </button>
+          ))}
+        </div>
+
+        {view === "heatmap" ? (
+          <HoldingsHeatmap />
+        ) : (
+        <>
         {/* Filter Tabs */}
         <div className="flex max-w-full items-center gap-1 overflow-x-auto bg-muted/30 rounded-xl p-1 w-fit scrollbar-thin">
           {(["All", ...ASSET_CLASSES.map((c) => c.type)] as const).map((f) => (
@@ -807,6 +851,8 @@ function PortfoliosPage() {
               />
             ))}
           </div>
+        )}
+        </>
         )}
 
         {/* Create Portfolio Dialog */}

@@ -20,10 +20,16 @@ function DaysLeft({ date }: { date: string }) {
   );
 }
 
-function exportCalendar(items: HoldingDividendDto[], currency: string) {
+/** An upcoming dividend, tagged with its portfolio when the list covers more than one. */
+export type UpcomingDividendRow = HoldingDividendDto & { portfolio?: string; currency?: string };
+
+const rowKey = (d: UpcomingDividendRow) =>
+  `${d.portfolio ?? ""}-${d.symbol}-${d.recordDate}-${d.dividendPerShare}`;
+
+function exportCalendar(items: UpcomingDividendRow[], currency: string) {
   const events = items.flatMap((d) => {
-    const key = `${d.symbol}-${d.recordDate}-${d.dividendPerShare}`;
-    const payout = `${currency} ${fmt(d.expectedPayout)} expected on ${fmt(d.quantity, 0)} shares`;
+    const key = rowKey(d);
+    const payout = `${d.currency ?? currency} ${fmt(d.expectedPayout)} expected on ${fmt(d.quantity, 0)} shares${d.portfolio ? ` in ${d.portfolio}` : ""}`;
     return [
       {
         uid: `hold-div-${key}-record`,
@@ -46,16 +52,17 @@ function exportCalendar(items: HoldingDividendDto[], currency: string) {
   downloadIcs(events, "portfolio-dividends", "Portfolio dividends");
 }
 
-/** Announced dividends for stocks in this portfolio, with the payout expected from the held quantity. */
+/** Announced dividends on held stocks, with the payout expected from the held quantity. */
 export function HoldingDividends({
   items,
   loading,
   currency,
 }: {
-  items: HoldingDividendDto[];
+  items: UpcomingDividendRow[];
   loading: boolean;
   currency: string;
 }) {
+  const byPortfolio = items.some((d) => d.portfolio);
   return (
     <div className="rounded-lg border border-border/50 p-4">
       <div className="flex items-center gap-2 mb-3">
@@ -86,6 +93,7 @@ export function HoldingDividends({
             <thead>
               <tr className="text-[10px] uppercase tracking-widest text-muted-foreground">
                 <th className="text-left font-medium py-1.5">Symbol</th>
+                {byPortfolio && <th className="text-left font-medium py-1.5">Portfolio</th>}
                 <th className="text-right font-medium py-1.5">DPS</th>
                 <th className="text-right font-medium py-1.5">Qty</th>
                 <th className="text-right font-medium py-1.5">Expected</th>
@@ -96,14 +104,19 @@ export function HoldingDividends({
             <tbody>
               {items.map((d) => (
                 <tr
-                  key={`${d.symbol}-${d.recordDate}-${d.dividendPerShare}`}
+                  key={rowKey(d)}
                   className="border-t border-border/30"
                 >
                   <td className="py-2 font-mono font-semibold">{d.symbol}</td>
+                  {byPortfolio && (
+                    <td className="py-2 max-w-[140px] truncate text-xs text-muted-foreground">
+                      {d.portfolio}
+                    </td>
+                  )}
                   <td className="py-2 text-right tabular">{fmt(d.dividendPerShare)}</td>
                   <td className="py-2 text-right tabular">{fmt(d.quantity, 0)}</td>
                   <td className="py-2 text-right tabular font-semibold text-success">
-                    {currency} {fmt(d.expectedPayout)}
+                    {d.currency ?? currency} {fmt(d.expectedPayout)}
                   </td>
                   <td className="py-2 text-right tabular whitespace-nowrap">
                     {formatCalendarDate(d.recordDate)}
