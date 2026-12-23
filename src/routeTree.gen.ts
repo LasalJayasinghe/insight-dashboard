@@ -15,6 +15,7 @@ import { Route as CryptoRouteImport } from './routes/crypto'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DeskRouteImport } from './routes/desk'
 import { Route as HeatmapRouteImport } from './routes/heatmap'
+import { Route as IncomeReportRouteImport } from './routes/income-report'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PortfoliosRouteImport } from './routes/portfolios'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -52,6 +53,11 @@ const DeskRoute = DeskRouteImport.update({
 const HeatmapRoute = HeatmapRouteImport.update({
   id: '/heatmap',
   path: '/heatmap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IncomeReportRoute = IncomeReportRouteImport.update({
+  id: '/income-report',
+  path: '/income-report',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/desk': typeof DeskRoute
   '/heatmap': typeof HeatmapRoute
+  '/income-report': typeof IncomeReportRoute
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/desk': typeof DeskRoute
   '/heatmap': typeof HeatmapRoute
+  '/income-report': typeof IncomeReportRoute
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/desk': typeof DeskRoute
   '/heatmap': typeof HeatmapRoute
+  '/income-report': typeof IncomeReportRoute
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/desk'
     | '/heatmap'
+    | '/income-report'
     | '/login'
     | '/portfolios'
     | '/profile'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/desk'
     | '/heatmap'
+    | '/income-report'
     | '/login'
     | '/portfolios'
     | '/profile'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/desk'
     | '/heatmap'
+    | '/income-report'
     | '/login'
     | '/portfolios'
     | '/profile'
@@ -202,6 +214,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   DeskRoute: typeof DeskRoute
   HeatmapRoute: typeof HeatmapRoute
+  IncomeReportRoute: typeof IncomeReportRoute
   LoginRoute: typeof LoginRoute
   PortfoliosRoute: typeof PortfoliosRoute
   ProfileRoute: typeof ProfileRoute
@@ -254,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/heatmap'
       fullPath: '/heatmap'
       preLoaderRoute: typeof HeatmapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/income-report': {
+      id: '/income-report'
+      path: '/income-report'
+      fullPath: '/income-report'
+      preLoaderRoute: typeof IncomeReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -322,6 +342,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   DeskRoute: DeskRoute,
   HeatmapRoute: HeatmapRoute,
+  IncomeReportRoute: IncomeReportRoute,
   LoginRoute: LoginRoute,
   PortfoliosRoute: PortfoliosRoute,
   ProfileRoute: ProfileRoute,
