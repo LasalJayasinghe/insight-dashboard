@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AlertsTable } from "@/components/alerts/alerts-table";
 import { AlertFormModal } from "@/components/alerts/alert-form-modal";
+import { HoldingAlertsCard } from "@/components/alerts/holding-alerts-card";
 import { useAlerts } from "@/hooks/use-alerts";
 import { isAuthenticated } from "@/lib/auth";
 import { Bell, Plus, Search, AlertTriangle, RefreshCw } from "lucide-react";
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/alerts")({
   },
   head: () => ({
     meta: [
-      { title: "Price Alerts — AlertMe Trading" },
+      { title: "Alerts — AlertMe Trading" },
       {
         name: "description",
         content: "Price alerts for CSE stocks, ASPI and S&P SL20, BTC, SOL and USDT/LKR.",
@@ -115,9 +116,9 @@ function AlertsPage() {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Price Alerts</h1>
+            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Alerts</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Get notified the moment your target prices are hit.
+              Alerts on everything you hold, plus your own price targets.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -165,6 +166,8 @@ function AlertsPage() {
             </p>
           </Card>
         </div>
+
+        <HoldingAlertsCard />
 
         {error ? (
           <Card className="p-8 flex flex-col items-center text-center gap-3 border-destructive/40">
