@@ -45,6 +45,22 @@ export function AlgorithmGrid({ algorithms, loading }: Props) {
     );
   }
 
+  const groups = groupCopies(algorithms);
+  if (groups.some((g) => g.length > 1)) {
+    // Each original on its own row with its fresh-start copy beside it, so the two compare at a glance.
+    return (
+      <div className="space-y-5">
+        {groups.map((group) => (
+          <div key={group[0].id} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {group.map((algo) => (
+              <AlgorithmCard key={algo.id} algorithm={algo} />
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-5">
       {algorithms.map((algo) => (
@@ -52,4 +68,21 @@ export function AlgorithmGrid({ algorithms, loading }: Props) {
       ))}
     </div>
   );
+}
+
+/** [original, ...its copies] in list order; a copy whose original isn't in the list stands alone. */
+function groupCopies(algorithms: Algorithm[]): Algorithm[][] {
+  const ids = new Set(algorithms.map((a) => a.id));
+  const groups = new Map<string, Algorithm[]>();
+  for (const algo of algorithms) {
+    const key = algo.copyOf && ids.has(algo.copyOf) ? algo.copyOf : algo.id;
+    const group = groups.get(key);
+    if (group) group.push(algo);
+    else groups.set(key, [algo]);
+  }
+  // A copy listed before its original: put the original first.
+  return Array.from(groups.entries()).map(([key, group]) => [
+    ...group.filter((a) => a.id === key),
+    ...group.filter((a) => a.id !== key),
+  ]);
 }

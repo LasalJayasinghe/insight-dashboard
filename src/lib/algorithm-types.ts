@@ -37,6 +37,8 @@ export interface Algorithm {
   btcHoldPnlPct?: number | null; // return of holding BTC, %
   vsBtc?: number | null; // equity − btcHoldValue (USDT); > 0 = the algorithm beat holding BTC
   vsBtcPct?: number | null; // same, in percentage points of the starting balance
+  // Fresh-start copy: id of the original bot it copies (same rules, own account started later). Null for originals.
+  copyOf?: string | null;
 }
 
 export interface Signal {

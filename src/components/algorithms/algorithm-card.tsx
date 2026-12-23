@@ -55,6 +55,14 @@ export function AlgorithmCard({ algorithm }: Props) {
                 />
                 {running ? "Running" : "Stopped"}
               </Badge>
+              {algorithm.copyOf && (
+                <Badge
+                  variant="outline"
+                  className="shrink-0 text-[10px] uppercase tracking-wider font-medium border-primary/30 text-primary bg-primary/10"
+                >
+                  Fresh start
+                </Badge>
+              )}
             </div>
             {(algorithm.category || algorithm.pair) && (
               <p className="mt-1 text-[11px] uppercase tracking-wider text-muted-foreground/80 font-medium">
