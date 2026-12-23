@@ -123,9 +123,7 @@ export function HoldingsHeatmap() {
         <Card className="p-10 text-center">
           <LayoutGrid className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 font-medium">No holdings yet.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Add one in the Portfolios view.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Add one in the Portfolios view.</p>
         </Card>
       ) : (
         <>

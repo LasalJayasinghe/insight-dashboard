@@ -103,10 +103,7 @@ export function HoldingDividends({
             </thead>
             <tbody>
               {items.map((d) => (
-                <tr
-                  key={rowKey(d)}
-                  className="border-t border-border/30"
-                >
+                <tr key={rowKey(d)} className="border-t border-border/30">
                   <td className="py-2 font-mono font-semibold">{d.symbol}</td>
                   {byPortfolio && (
                     <td className="py-2 max-w-[140px] truncate text-xs text-muted-foreground">

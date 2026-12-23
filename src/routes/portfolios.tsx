@@ -361,8 +361,8 @@ function PortfolioPanel({
           className="flex items-center gap-2 rounded-lg border border-border/50 px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
         >
           <CalendarClock className="size-4 text-primary" />
-          {upcomingDividendCount} upcoming dividend{upcomingDividendCount === 1 ? "" : "s"} on
-          these holdings
+          {upcomingDividendCount} upcoming dividend{upcomingDividendCount === 1 ? "" : "s"} on these
+          holdings
           <span className="ml-auto font-semibold">See them in Income →</span>
         </Link>
       )}
@@ -754,11 +754,7 @@ function PortfoliosPage() {
         )}
 
         {/* List of portfolios, or every holding as one heatmap */}
-        <div
-          role="tablist"
-          aria-label="View"
-          className="flex w-fit rounded-lg bg-muted/50 p-0.5"
-        >
+        <div role="tablist" aria-label="View" className="flex w-fit rounded-lg bg-muted/50 p-0.5">
           {(["list", "heatmap"] as const).map((v) => (
             <button
               key={v}
@@ -787,72 +783,75 @@ function PortfoliosPage() {
         {view === "heatmap" ? (
           <HoldingsHeatmap />
         ) : (
-        <>
-        {/* Filter Tabs */}
-        <div className="flex max-w-full items-center gap-1 overflow-x-auto bg-muted/30 rounded-xl p-1 w-fit scrollbar-thin">
-          {(["All", ...ASSET_CLASSES.map((c) => c.type)] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`shrink-0 whitespace-nowrap px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                filter === f
-                  ? "bg-primary/10 text-primary border border-primary/20"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {f === "All" ? "All" : assetClassOf(f).label}
-              {f !== "All" && (
-                <span className="ml-1.5 text-[10px] opacity-60">
-                  ({portfolios.filter((p) => p.type === f).length})
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+          <>
+            {/* Filter Tabs */}
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto bg-muted/30 rounded-xl p-1 w-fit scrollbar-thin">
+              {(["All", ...ASSET_CLASSES.map((c) => c.type)] as const).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  className={`shrink-0 whitespace-nowrap px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    filter === f
+                      ? "bg-primary/10 text-primary border border-primary/20"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {f === "All" ? "All" : assetClassOf(f).label}
+                  {f !== "All" && (
+                    <span className="ml-1.5 text-[10px] opacity-60">
+                      ({portfolios.filter((p) => p.type === f).length})
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
 
-        {/* Portfolio List */}
-        {loading ? (
-          <div className="space-y-3">
-            {[1, 2].map((i) => (
-              <Card key={i} className="gradient-card border-border shadow-card p-5 animate-pulse">
-                <div className="h-4 bg-muted/40 rounded w-48" />
-                <div className="h-3 bg-muted/30 rounded w-24 mt-2" />
+            {/* Portfolio List */}
+            {loading ? (
+              <div className="space-y-3">
+                {[1, 2].map((i) => (
+                  <Card
+                    key={i}
+                    className="gradient-card border-border shadow-card p-5 animate-pulse"
+                  >
+                    <div className="h-4 bg-muted/40 rounded w-48" />
+                    <div className="h-3 bg-muted/30 rounded w-24 mt-2" />
+                  </Card>
+                ))}
+              </div>
+            ) : filtered.length === 0 ? (
+              <Card className="gradient-card border-border shadow-card p-10 text-center">
+                <Wallet className="size-10 text-muted-foreground/40 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">
+                  {filter === "All"
+                    ? "No portfolios yet. Create your first one to get started."
+                    : `No ${assetClassOf(filter).label} portfolios yet.`}
+                </p>
+                {filter === "All" && (
+                  <Button
+                    size="sm"
+                    className="mt-4 gradient-primary text-primary-foreground shadow-elegant"
+                    onClick={() => setCreateOpen(true)}
+                  >
+                    <Plus className="size-4 mr-1" /> Create Portfolio
+                  </Button>
+                )}
               </Card>
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <Card className="gradient-card border-border shadow-card p-10 text-center">
-            <Wallet className="size-10 text-muted-foreground/40 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground">
-              {filter === "All"
-                ? "No portfolios yet. Create your first one to get started."
-                : `No ${assetClassOf(filter).label} portfolios yet.`}
-            </p>
-            {filter === "All" && (
-              <Button
-                size="sm"
-                className="mt-4 gradient-primary text-primary-foreground shadow-elegant"
-                onClick={() => setCreateOpen(true)}
-              >
-                <Plus className="size-4 mr-1" /> Create Portfolio
-              </Button>
+            ) : (
+              <div className="space-y-3">
+                {filtered.map((p, i) => (
+                  <PortfolioCard
+                    key={p.id}
+                    p={p}
+                    defaultExpanded={focusId ? p.id === focusId : i === 0}
+                    focus={focusId === p.id}
+                    onDelete={setDeleteId}
+                    onRefresh={load}
+                  />
+                ))}
+              </div>
             )}
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {filtered.map((p, i) => (
-              <PortfolioCard
-                key={p.id}
-                p={p}
-                defaultExpanded={focusId ? p.id === focusId : i === 0}
-                focus={focusId === p.id}
-                onDelete={setDeleteId}
-                onRefresh={load}
-              />
-            ))}
-          </div>
-        )}
-        </>
+          </>
         )}
 
         {/* Create Portfolio Dialog */}
