@@ -17,6 +17,7 @@ import {
 import { useTheme } from "@/hooks/use-theme";
 import { isAuthenticated } from "@/lib/auth";
 import { settingsService, type UserSettings } from "@/services/settings-service";
+import { BriefingSettingsPanel } from "@/components/settings/briefing-settings";
 import { newsService, type NewsStatus } from "@/services/news-service";
 import { Cpu, RefreshCw, Sparkles, CheckCircle2, Clock, Layers } from "lucide-react";
 import { toast } from "sonner";
@@ -150,7 +151,7 @@ function SettingsPage() {
         <Masthead
           eyebrow="Preferences"
           title="Settings & System"
-          meta="Appearance, background intelligence services and currency conversion."
+          meta="Appearance, the morning briefing, background intelligence services and currency conversion."
         />
 
         {/* ── Appearance ───────────────────────────────────────────── */}
@@ -169,12 +170,15 @@ function SettingsPage() {
           </Cell>
         </Bento>
 
+        {/* ── Morning briefing ─────────────────────────────────────── */}
+        <BriefingSettingsPanel index="II" />
+
         {/* ── Ollama AI News Scanner ───────────────────────────────── */}
         <Bento className="grid-cols-1">
           <Cell>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <CellLabel index="II">
+                <CellLabel index="III">
                   <span className="flex items-center gap-2">
                     <Cpu className="size-4 text-primary" />
                     Local Ollama News Scanner
@@ -260,11 +264,11 @@ function SettingsPage() {
         {/* ── Currency & Exchange ──────────────────────────────────── */}
         <Bento className="grid-cols-1 sm:grid-cols-2">
           <Cell>
-            <CellLabel index="III">USDT → LKR</CellLabel>
+            <CellLabel index="IV">USDT → LKR</CellLabel>
             <Figure value={settings?.usdtToLkrRate ?? 0} size="md" className="mt-2" />
           </Cell>
           <Cell>
-            <CellLabel index="IV">LKR → USDT</CellLabel>
+            <CellLabel index="V">LKR → USDT</CellLabel>
             <Figure value={settings?.lkrToUsdtRate ?? 0} size="md" className="mt-2" />
           </Cell>
           <Cell className="sm:col-span-2 py-3">
