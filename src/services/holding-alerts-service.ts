@@ -15,12 +15,7 @@ export interface HoldingAlertSettings {
 }
 
 export type HoldingAlertKind =
-  | "PercentMove"
-  | "VolumeSpike"
-  | "FiftyTwoWeekHigh"
-  | "FiftyTwoWeekLow"
-  | "Dividend"
-  | "News";
+  "PercentMove" | "VolumeSpike" | "FiftyTwoWeekHigh" | "FiftyTwoWeekLow" | "Dividend" | "News";
 
 /** One holding alert that was sent (also by Telegram and push). */
 export interface HoldingAlertEvent {

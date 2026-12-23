@@ -66,8 +66,10 @@ function fromForm(f: FormState): HoldingAlertSettings | string {
   const percent = Number(f.percent);
   const volume = Number(f.volume);
   const importance = Number(f.minNewsImportance);
-  if (f.percentOn && !(percent >= 0.5 && percent <= 50)) return "Daily move must be between 0.5% and 50%.";
-  if (f.volumeOn && !(volume >= 1.5 && volume <= 20)) return "Volume spike must be between 1.5x and 20x.";
+  if (f.percentOn && !(percent >= 0.5 && percent <= 50))
+    return "Daily move must be between 0.5% and 50%.";
+  if (f.volumeOn && !(volume >= 1.5 && volume <= 20))
+    return "Volume spike must be between 1.5x and 20x.";
   if (!Number.isInteger(importance) || importance < 1 || importance > 10)
     return "News importance must be a whole number from 1 to 10.";
   return {
@@ -154,7 +156,9 @@ export function HoldingAlertsCard() {
   };
 
   const dirty =
-    !!form && !!settingsQuery.data && JSON.stringify(form) !== JSON.stringify(toForm(settingsQuery.data));
+    !!form &&
+    !!settingsQuery.data &&
+    JSON.stringify(form) !== JSON.stringify(toForm(settingsQuery.data));
   const off = !form?.enabled;
 
   return (
@@ -168,7 +172,8 @@ export function HoldingAlertsCard() {
             <div>
               <h2 className="font-semibold">Smarter alerts on your holdings</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                No setup per stock: we watch everything in your portfolios and notify you by Telegram and push.
+                No setup per stock: we watch everything in your portfolios and notify you by
+                Telegram and push.
               </p>
             </div>
           </div>
@@ -276,7 +281,10 @@ export function HoldingAlertsCard() {
             </div>
             <div className="mt-4 flex items-center justify-end gap-2">
               {dirty && (
-                <Button variant="ghost" onClick={() => settingsQuery.data && setForm(toForm(settingsQuery.data))}>
+                <Button
+                  variant="ghost"
+                  onClick={() => settingsQuery.data && setForm(toForm(settingsQuery.data))}
+                >
                   Reset
                 </Button>
               )}
@@ -318,9 +326,14 @@ function RecentEvents({
         ))}
       </div>
     );
-  if (error) return <p className="mt-4 text-sm text-muted-foreground">Couldn't load recent alerts.</p>;
+  if (error)
+    return <p className="mt-4 text-sm text-muted-foreground">Couldn't load recent alerts.</p>;
   if (events.length === 0)
-    return <p className="mt-4 text-sm text-muted-foreground">Nothing yet. Alerts on your holdings will show here.</p>;
+    return (
+      <p className="mt-4 text-sm text-muted-foreground">
+        Nothing yet. Alerts on your holdings will show here.
+      </p>
+    );
 
   return (
     <ul className="mt-3 divide-y divide-border/60">
@@ -330,7 +343,9 @@ function RecentEvents({
           <li key={e.id} className="flex items-start gap-3 py-2.5">
             <Icon
               className={
-                e.kind === "FiftyTwoWeekLow" ? "size-4 mt-0.5 shrink-0 rotate-180 text-muted-foreground" : "size-4 mt-0.5 shrink-0 text-muted-foreground"
+                e.kind === "FiftyTwoWeekLow"
+                  ? "size-4 mt-0.5 shrink-0 rotate-180 text-muted-foreground"
+                  : "size-4 mt-0.5 shrink-0 text-muted-foreground"
               }
             />
             <div className="min-w-0">
