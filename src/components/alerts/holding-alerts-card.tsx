@@ -19,8 +19,8 @@ import {
   type HoldingAlertSettings,
 } from "@/services/holding-alerts-service";
 
-export const holdingAlertSettingsKey = ["holding-alerts", "settings"] as const;
-export const holdingAlertEventsKey = ["holding-alerts", "events"] as const;
+const holdingAlertSettingsKey = ["holding-alerts", "settings"] as const;
+const holdingAlertEventsKey = ["holding-alerts", "events"] as const;
 
 const DEFAULT_PERCENT = 5;
 const DEFAULT_VOLUME = 3;
