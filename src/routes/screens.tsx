@@ -455,8 +455,8 @@ function Results({ rows, loading }: { rows: ScreenRow[] | undefined; loading: bo
               <TableRow key={r.symbol}>
                 <TableCell>
                   <Link
-                    to="/stocks"
-                    search={{ symbol: r.symbol }}
+                    to="/desk"
+                    search={{ market: "cse", symbol: r.symbol }}
                     className="font-medium hover:underline"
                   >
                     {r.symbol.split(".")[0]}

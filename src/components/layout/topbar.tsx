@@ -109,7 +109,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
   const handleSelectStock = (symbol: string) => {
     setIsOpen(false);
     setSearch("");
-    void navigate({ to: "/stocks", search: { symbol } });
+    void navigate({ to: "/desk", search: { market: "cse", symbol } });
   };
 
   const handleSignOut = async () => {

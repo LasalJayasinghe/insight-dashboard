@@ -339,8 +339,16 @@ export function PortfoliosByClass({
 // ── Movers in your holdings ────────────────────────────────────────────────
 
 function moverLink(m: HoldingMoverDto) {
-  if (m.assetClass === "stocks") return { to: "/stocks", search: { symbol: m.symbol } } as const;
-  if (m.assetClass === "crypto") return { to: "/crypto" } as const;
+  if (m.assetClass === "stocks")
+    return { to: "/desk", search: { market: "cse", symbol: m.symbol } } as const;
+  if (m.assetClass === "crypto")
+    return {
+      to: "/desk",
+      search: {
+        market: "crypto",
+        symbol: m.symbol.toUpperCase().endsWith("USDT") ? m.symbol : undefined,
+      },
+    } as const;
   return { to: "/portfolios", search: { id: m.portfolioId } } as const;
 }
 

@@ -1,17 +1,21 @@
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { fmt, fmtCompact, fmtPrice, fmtQty, signed, toneOf } from "@/components/portfolio/format";
-import type {
-  DeskAlert,
-  DeskBoardRow,
-  DeskMarket,
-  DeskOverview,
-  DeskPosition,
+import {
+  deskService,
+  type DeskAlert,
+  type DeskBoardRow,
+  type DeskMarket,
+  type DeskOverview,
+  type DeskPosition,
 } from "@/services/desk-service";
 import { DeskTable, type DeskColumn } from "./desk-table";
 import { QuickAlert } from "./quick-alert";
+import { WatchPicker } from "./watch-picker";
 
 export type BoardTab = "market" | "portfolio" | "watchlist" | "alerts";
 type MarketFilter = "all" | "gainers" | "losers" | "traded" | "held";
@@ -43,6 +47,8 @@ interface BoardsProps {
   selected: string | null;
   onSelect: (symbol: string) => void;
   onAlertsChanged: () => void;
+  /** Called after symbols are added to or removed from the watchlist. */
+  onWatchlistChanged: () => void;
   onOrderChange: (symbols: string[]) => void;
 }
 
@@ -54,6 +60,7 @@ export function DeskBoards({
   selected,
   onSelect,
   onAlertsChanged,
+  onWatchlistChanged,
   onOrderChange,
 }: BoardsProps) {
   const market = data.market;
@@ -62,6 +69,23 @@ export function DeskBoards({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MarketFilter>("all");
   const held = useMemo(() => new Set(data.portfolio.map((p) => p.symbol)), [data.portfolio]);
+  const watched = useMemo(() => new Set(data.watchlist.map((r) => r.symbol)), [data.watchlist]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  const unwatch = async (symbol: string) => {
+    setRemoving(symbol);
+    try {
+      await deskService.unwatch(symbol);
+      toast.success(`${shortCode(symbol)} removed from your watchlist`);
+      onWatchlistChanged();
+    } catch {
+      toast.error(`Couldn't remove ${shortCode(symbol)}`);
+    } finally {
+      setRemoving(null);
+    }
+  };
+
   const bySymbol = useMemo(() => new Map(data.board.map((r) => [r.symbol, r])), [data.board]);
 
   const alertCell = (
@@ -192,6 +216,30 @@ export function DeskBoards({
       label: "",
       align: "right",
       render: (r) => alertCell(r.symbol, r.price, r.high, r.low),
+    },
+  ];
+
+  const watchColumns: DeskColumn<DeskBoardRow>[] = [
+    ...boardColumns,
+    {
+      key: "unwatch",
+      label: "",
+      align: "right",
+      render: (r) => (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            void unwatch(r.symbol);
+          }}
+          disabled={removing === r.symbol}
+          aria-label={`Remove ${shortCode(r.symbol)} from watchlist`}
+          title="Remove from watchlist"
+          className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive cursor-pointer disabled:opacity-40"
+        >
+          <X className="size-3.5" />
+        </button>
+      ),
     },
   ];
 
@@ -565,16 +613,39 @@ export function DeskBoards({
       )}
 
       {tab === "watchlist" && (
-        <DeskTable
-          rows={data.watchlist}
-          columns={boardColumns}
-          selected={selected}
-          onSelect={onSelect}
-          storageKey={`desk-watch-${market}`}
-          initialKey="pct"
-          onOrderChange={onOrderChange}
-          empty="Your watchlist is empty — use + Watch on a stock."
-        />
+        <>
+          <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2">
+            <span className="text-[11px] text-muted-foreground">
+              {data.watchlist.length} watched
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-auto h-7 gap-1 text-xs"
+              onClick={() => setPickerOpen(true)}
+            >
+              <Plus className="size-3.5" /> Add {isCse ? "stocks" : "pairs"}
+            </Button>
+          </div>
+          <DeskTable
+            rows={data.watchlist}
+            columns={watchColumns}
+            selected={selected}
+            onSelect={onSelect}
+            storageKey={`desk-watch-${market}`}
+            initialKey="pct"
+            onOrderChange={onOrderChange}
+            empty={`Your watchlist is empty. Use Add ${isCse ? "stocks" : "pairs"} or + Watch on a symbol.`}
+          />
+          <WatchPicker
+            open={pickerOpen}
+            onOpenChange={setPickerOpen}
+            board={data.board}
+            watched={watched}
+            market={market}
+            onAdded={onWatchlistChanged}
+          />
+        </>
       )}
 
       {tab === "alerts" && (

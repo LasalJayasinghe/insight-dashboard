@@ -438,8 +438,15 @@ function TileView({
   const showValue = r.w >= 110 && r.h >= 70;
   const strong = Math.abs(pct) >= HEAT_CLAMP * 0.5;
   const go = () => {
-    if (isCrypto(t)) navigate({ to: "/crypto" });
-    else navigate({ to: "/stocks", search: { symbol: t.symbol } });
+    if (isCrypto(t))
+      navigate({
+        to: "/desk",
+        search: {
+          market: "crypto",
+          symbol: t.symbol.toUpperCase().endsWith("USDT") ? t.symbol : undefined,
+        },
+      });
+    else navigate({ to: "/desk", search: { market: "cse", symbol: t.symbol } });
   };
   return (
     <Popover open={open} onOpenChange={setOpen}>
