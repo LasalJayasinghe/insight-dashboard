@@ -31,6 +31,11 @@ import {
   type IncomeTotals,
   type IncomeYearBasis,
 } from "@/services/income-report-service";
+import { portfolioService } from "@/services/portfolio-service";
+import {
+  HoldingDividends,
+  type UpcomingDividendRow,
+} from "@/components/portfolio/holding-dividends";
 
 export const Route = createFileRoute("/income-report")({
   beforeLoad: () => {
@@ -40,11 +45,11 @@ export const Route = createFileRoute("/income-report")({
   },
   head: () => ({
     meta: [
-      { title: "Income Report — AlertMe Trading" },
+      { title: "Income — AlertMe Trading" },
       {
         name: "description",
         content:
-          "Dividends, withholding tax, realized gains and fees for a tax year, ready to export.",
+          "Upcoming dividends on your holdings, and dividends, withholding tax, realized gains and fees for a tax year.",
       },
     ],
   }),
@@ -66,6 +71,39 @@ const amount = (v: number, currency: string) =>
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** Announced dividends with a future record date, across every stock portfolio. */
+async function loadUpcoming(): Promise<UpcomingDividendRow[]> {
+  const stocks = (await portfolioService.list()).filter((p) => p.type === "Stocks");
+  const insights = await Promise.all(
+    stocks.map((p) =>
+      portfolioService
+        .getInsights(p.id)
+        .then((i) =>
+          i.upcomingDividends.map((d) => ({
+            ...d,
+            portfolio: stocks.length > 1 ? p.name : undefined,
+            currency: p.baseCurrency,
+          })),
+        )
+        .catch(() => [] as UpcomingDividendRow[]),
+    ),
+  );
+  return insights.flat().sort((a, b) => a.recordDate.localeCompare(b.recordDate));
+}
+
+function UpcomingIncome() {
+  const q = useQuery({
+    queryKey: ["income", "upcoming-dividends"],
+    queryFn: loadUpcoming,
+    staleTime: 10 * 60_000,
+  });
+  return (
+    <Card className="p-0">
+      <HoldingDividends items={q.data ?? []} loading={q.isPending} currency="LKR" />
+    </Card>
+  );
+}
 
 function IncomeReportPage() {
   const [basis, setBasis] = useState<IncomeYearBasis>("tax");
@@ -99,14 +137,18 @@ function IncomeReportPage() {
   return (
     <AppShell>
       <div className="space-y-6 max-w-6xl">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Income Report</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Dividends and the tax withheld on them, realized gains and losses, and fees for one
-              year.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Income</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Dividends coming up on your holdings, then a year's dividends and the tax withheld on
+            them, realized gains and losses, and fees.
+          </p>
+        </div>
+
+        <UpcomingIncome />
+
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 border-t border-border pt-6">
+          <h2 className="text-lg font-semibold tracking-tight">Year report</h2>
           <div className="flex flex-wrap gap-2">
             <Select value={basis} onValueChange={(v) => onBasis(v as IncomeYearBasis)}>
               <SelectTrigger className="h-9 w-44" aria-label="Year type">
