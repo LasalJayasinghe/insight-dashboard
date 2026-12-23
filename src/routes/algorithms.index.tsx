@@ -3,6 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { AlgorithmGrid } from "@/components/algorithms/algorithm-grid";
+import { BacktestPanel } from "@/components/algorithms/backtest-panel";
 import { Button } from "@/components/ui/button";
 import { useAlgorithms } from "@/hooks/use-algorithms";
 import { isAuthenticated } from "@/lib/auth";
@@ -102,6 +103,8 @@ function AlgorithmsPage() {
         )}
 
         <AlgorithmGrid algorithms={visible} loading={loading} />
+
+        <BacktestPanel />
       </div>
     </AppShell>
   );
