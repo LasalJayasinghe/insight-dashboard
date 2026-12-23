@@ -15,9 +15,11 @@ import { Route as CryptoRouteImport } from './routes/crypto'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DeskRouteImport } from './routes/desk'
 import { Route as HeatmapRouteImport } from './routes/heatmap'
+import { Route as IncomeReportRouteImport } from './routes/income-report'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PortfoliosRouteImport } from './routes/portfolios'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ScreensRouteImport } from './routes/screens'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StocksRouteImport } from './routes/stocks'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
@@ -54,6 +56,11 @@ const HeatmapRoute = HeatmapRouteImport.update({
   path: '/heatmap',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IncomeReportRoute = IncomeReportRouteImport.update({
+  id: '/income-report',
+  path: '/income-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -67,6 +74,11 @@ const PortfoliosRoute = PortfoliosRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScreensRoute = ScreensRouteImport.update({
+  id: '/screens',
+  path: '/screens',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -102,9 +114,11 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/desk': typeof DeskRoute
   '/heatmap': typeof HeatmapRoute
+  '/income-report': typeof IncomeReportRoute
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
+  '/screens': typeof ScreensRoute
   '/settings': typeof SettingsRoute
   '/stocks': typeof StocksRoute
   '/watchlist': typeof WatchlistRoute
@@ -118,9 +132,11 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/desk': typeof DeskRoute
   '/heatmap': typeof HeatmapRoute
+  '/income-report': typeof IncomeReportRoute
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
+  '/screens': typeof ScreensRoute
   '/settings': typeof SettingsRoute
   '/stocks': typeof StocksRoute
   '/watchlist': typeof WatchlistRoute
@@ -135,9 +151,11 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/desk': typeof DeskRoute
   '/heatmap': typeof HeatmapRoute
+  '/income-report': typeof IncomeReportRoute
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
+  '/screens': typeof ScreensRoute
   '/settings': typeof SettingsRoute
   '/stocks': typeof StocksRoute
   '/watchlist': typeof WatchlistRoute
@@ -153,9 +171,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/desk'
     | '/heatmap'
+    | '/income-report'
     | '/login'
     | '/portfolios'
     | '/profile'
+    | '/screens'
     | '/settings'
     | '/stocks'
     | '/watchlist'
@@ -169,9 +189,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/desk'
     | '/heatmap'
+    | '/income-report'
     | '/login'
     | '/portfolios'
     | '/profile'
+    | '/screens'
     | '/settings'
     | '/stocks'
     | '/watchlist'
@@ -185,9 +207,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/desk'
     | '/heatmap'
+    | '/income-report'
     | '/login'
     | '/portfolios'
     | '/profile'
+    | '/screens'
     | '/settings'
     | '/stocks'
     | '/watchlist'
@@ -202,9 +226,11 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   DeskRoute: typeof DeskRoute
   HeatmapRoute: typeof HeatmapRoute
+  IncomeReportRoute: typeof IncomeReportRoute
   LoginRoute: typeof LoginRoute
   PortfoliosRoute: typeof PortfoliosRoute
   ProfileRoute: typeof ProfileRoute
+  ScreensRoute: typeof ScreensRoute
   SettingsRoute: typeof SettingsRoute
   StocksRoute: typeof StocksRoute
   WatchlistRoute: typeof WatchlistRoute
@@ -256,6 +282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HeatmapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/income-report': {
+      id: '/income-report'
+      path: '/income-report'
+      fullPath: '/income-report'
+      preLoaderRoute: typeof IncomeReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -275,6 +308,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/screens': {
+      id: '/screens'
+      path: '/screens'
+      fullPath: '/screens'
+      preLoaderRoute: typeof ScreensRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -322,9 +362,11 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   DeskRoute: DeskRoute,
   HeatmapRoute: HeatmapRoute,
+  IncomeReportRoute: IncomeReportRoute,
   LoginRoute: LoginRoute,
   PortfoliosRoute: PortfoliosRoute,
   ProfileRoute: ProfileRoute,
+  ScreensRoute: ScreensRoute,
   SettingsRoute: SettingsRoute,
   StocksRoute: StocksRoute,
   WatchlistRoute: WatchlistRoute,

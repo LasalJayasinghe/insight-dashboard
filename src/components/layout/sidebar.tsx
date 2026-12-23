@@ -16,7 +16,8 @@ const navGroups = [
       { to: "/desk", label: "Trading Desk" },
       { to: "/stocks", label: "Stocks Market" },
       { to: "/watchlist", label: "Watchlist" },
-      { to: "/alerts", label: "Price Alerts" },
+      { to: "/screens", label: "Stock Screens" },
+      { to: "/alerts", label: "Alerts" },
     ],
   },
   {
@@ -31,6 +32,7 @@ const navGroups = [
     items: [
       { to: "/portfolios", label: "Portfolios" },
       { to: "/heatmap", label: "Holdings Heatmap" },
+      { to: "/income-report", label: "Income Report" },
       { to: "/profile", label: "User Profile" },
       { to: "/settings", label: "Preferences" },
     ],
