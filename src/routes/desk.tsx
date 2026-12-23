@@ -8,7 +8,7 @@ import { Skeleton, SkeletonRows } from "@/components/ui/skeleton";
 import { isAuthenticated } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useCryptoHub } from "@/hooks/useCryptoHub";
-import type { TickerData } from "@/services/crypto-service";
+import type { CandleBar, TickerData } from "@/services/crypto-service";
 import {
   deskService,
   type DeskBoardRow,
@@ -27,9 +27,18 @@ import { DeskBoards, type BoardTab } from "@/components/desk/desk-boards";
 import { SymbolPanel } from "@/components/desk/symbol-panel";
 import { DeskScanner } from "@/components/desk/desk-scanner";
 import { TodayStrip } from "@/components/desk/today-strip";
+import { CseResearch, CryptoResearch, MarketExtras } from "@/components/desk/symbol-research";
+import { z } from "zod";
 import { TradeDialog } from "@/components/portfolio/trade-dialog";
 
+const deskSearchSchema = z.object({
+  symbol: z.string().optional(),
+  market: z.enum(["cse", "crypto"]).optional(),
+  tab: z.enum(["market", "portfolio", "watchlist", "alerts"]).optional(),
+});
+
 export const Route = createFileRoute("/desk")({
+  validateSearch: (search) => deskSearchSchema.parse(search),
   beforeLoad: () => {
     if (typeof window !== "undefined" && !isAuthenticated()) {
       throw redirect({ to: "/login" });
@@ -37,10 +46,11 @@ export const Route = createFileRoute("/desk")({
   },
   head: () => ({
     meta: [
-      { title: "Trading Desk — AlertMe" },
+      { title: "Markets — AlertMe" },
       {
         name: "description",
-        content: "The whole market, your positions, quick alerts and today's trades on one screen.",
+        content:
+          "CSE and crypto markets, your positions, watchlist, alerts, charts and research on one screen.",
       },
     ],
   }),
@@ -93,13 +103,25 @@ const sameStock = (a: string, b: string) => {
   return n(a) === n(b);
 };
 
+/** Board key for a symbol: CSE codes in full ("COMB" → "COMB.N0000"), crypto pairs upper-case. */
+const boardKey = (symbol: string, market: DeskMarket) => {
+  const u = symbol.trim().toUpperCase();
+  return market === "cse" && !u.includes(".") ? `${u}.N0000` : u;
+};
+
 const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement &&
   (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
-/** Live Binance prices for the crypto desk (mounted only on the crypto side). */
-function CryptoLive({ onTickers }: { onTickers: (t: TickerData[]) => void }) {
-  useCryptoHub({ onTickerUpdate: onTickers });
+/** Live Binance prices and candles for the crypto desk (mounted only on the crypto side). */
+function CryptoLive({
+  onTickers,
+  onCandle,
+}: {
+  onTickers: (t: TickerData[]) => void;
+  onCandle: (c: CandleBar & { symbol: string }) => void;
+}) {
+  useCryptoHub({ onTickerUpdate: onTickers, onCandleUpdate: onCandle });
   return null;
 }
 
@@ -126,6 +148,7 @@ function DeskPage() {
     symbol: string;
   } | null>(null);
   const [, setClock] = useState(0);
+  const [liveCandle, setLiveCandle] = useState<(CandleBar & { symbol: string }) | null>(null);
 
   const orderRef = useRef<string[]>([]);
   const failedRef = useRef(false);
@@ -143,11 +166,28 @@ function DeskPage() {
   };
   const select = useCallback(
     (symbol: string) => {
-      setSelectedState(symbol);
-      writeStore(`desk:selected:${market}`, symbol);
+      const key = boardKey(symbol, market);
+      setSelectedState(key);
+      writeStore(`desk:selected:${market}`, key);
     },
     [market],
   );
+
+  // Links from elsewhere (header search, dashboard, heatmap, screens, old Stocks / Crypto /
+  // Watchlist addresses) open the desk on a market, a symbol and a board.
+  const search = Route.useSearch();
+  useEffect(() => {
+    const m = search.market ?? (search.symbol ? "cse" : null);
+    if (m && m !== market) setMarket(m);
+    if (search.symbol && m) {
+      const key = boardKey(search.symbol, m);
+      setSelectedState(key);
+      writeStore(`desk:selected:${m}`, key);
+    }
+    if (search.tab) setTab(search.tab);
+    // Only when the address changes; market / tab changes made on the page stay as they are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.symbol, search.market, search.tab]);
 
   // ── Data ──
   const load = useCallback(async () => {
@@ -344,12 +384,12 @@ function DeskPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1700px] space-y-4">
-        {market === "crypto" && <CryptoLive onTickers={onTickers} />}
+        {market === "crypto" && <CryptoLive onTickers={onTickers} onCandle={setLiveCandle} />}
 
         {/* Header + session strip */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
           <div className="flex flex-wrap items-center gap-4">
-            <h1 className="font-display text-2xl font-bold">Trading desk</h1>
+            <h1 className="font-display text-2xl font-bold">Markets</h1>
             <div role="tablist" aria-label="Market" className="flex rounded-lg bg-muted/50 p-0.5">
               {(["cse", "crypto"] as const).map((m) => (
                 <button
@@ -433,6 +473,7 @@ function DeskPage() {
                   selected={selected}
                   onSelect={select}
                   onAlertsChanged={refreshAll}
+                  onWatchlistChanged={refreshAll}
                   onOrderChange={onOrderChange}
                 />
                 <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
@@ -449,6 +490,12 @@ function DeskPage() {
                     onSelect={select}
                   />
                 </div>
+                {selected &&
+                  (market === "cse" ? (
+                    liveQuote && <CseResearch row={liveQuote} />
+                  ) : (
+                    <CryptoResearch symbol={selected} liveCandle={liveCandle} onSelect={select} />
+                  ))}
               </div>
 
               <div className="xl:sticky xl:top-4 xl:self-start">
@@ -465,6 +512,8 @@ function DeskPage() {
                 />
               </div>
             </div>
+
+            <MarketExtras key={market} market={market} onSelect={select} />
           </>
         ) : (
           <p className="text-sm text-muted-foreground">The desk couldn't load. Try Refresh.</p>
