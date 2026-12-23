@@ -32,6 +32,7 @@ const navGroups = [
     items: [
       { to: "/portfolios", label: "Portfolios" },
       { to: "/heatmap", label: "Holdings Heatmap" },
+      { to: "/income-report", label: "Income Report" },
       { to: "/profile", label: "User Profile" },
       { to: "/settings", label: "Preferences" },
     ],
