@@ -17,7 +17,7 @@ const navGroups = [
       { to: "/stocks", label: "Stocks Market" },
       { to: "/watchlist", label: "Watchlist" },
       { to: "/screens", label: "Stock Screens" },
-      { to: "/alerts", label: "Price Alerts" },
+      { to: "/alerts", label: "Alerts" },
     ],
   },
   {
