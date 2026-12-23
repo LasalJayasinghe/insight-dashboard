@@ -5,6 +5,7 @@ import { Bell, BellOff } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { alertsService, type TriggeredAlert } from "@/services/alerts-service";
+import { holdingAlertsService } from "@/services/holding-alerts-service";
 import { cn } from "@/lib/utils";
 
 /** When the list was last opened; anything that fired after it counts as unread. Per browser. */
@@ -19,6 +20,13 @@ function describe(a: TriggeredAlert) {
   const name = a.label || a.symbol;
   const target = a.targetPrice.toLocaleString("en-GB", { maximumFractionDigits: 4 });
   return `${name} ${a.isAbove ? "rose above" : "fell below"} ${target}`;
+}
+
+/** One line in the bell: a price alert or a holding alert. */
+interface BellItem {
+  key: string;
+  text: string;
+  at: Date;
 }
 
 /**
@@ -37,8 +45,29 @@ export function NotificationBell() {
     staleTime: 60_000,
   });
 
-  const items = q.data ?? [];
-  const unread = items.filter((a) => new Date(a.lastTriggeredAt).getTime() > seenAt).length;
+  // Smarter alerts on holdings fire through the same channels, so they belong in the same list.
+  const holdings = useQuery({
+    queryKey: ["holding-alerts", "events", "bell"],
+    queryFn: () => holdingAlertsService.events(20),
+    refetchInterval: 2 * 60_000,
+    staleTime: 60_000,
+  });
+
+  const items: BellItem[] = [
+    ...(q.data ?? []).map((a) => ({
+      key: `p${a.id}`,
+      text: describe(a),
+      at: new Date(a.lastTriggeredAt),
+    })),
+    ...(holdings.data ?? []).map((e) => ({
+      key: `h${e.id}`,
+      text: e.title,
+      at: new Date(e.sentAt),
+    })),
+  ]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 20);
+  const unread = items.filter((a) => a.at.getTime() > seenAt).length;
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
@@ -66,19 +95,28 @@ export function NotificationBell() {
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(22rem,calc(100vw-1rem))] rounded-none border-hairline p-0">
+      <PopoverContent
+        align="end"
+        className="w-[min(22rem,calc(100vw-1rem))] rounded-none border-hairline p-0"
+      >
         <div className="flex items-center justify-between border-b border-hairline px-3 py-2.5">
           <span className="label-caps">Fired alerts · 7 days</span>
-          <Link to="/alerts" onClick={() => onOpenChange(false)} className="label-caps hover:text-foreground">
+          <Link
+            to="/alerts"
+            onClick={() => onOpenChange(false)}
+            className="label-caps hover:text-foreground"
+          >
             Manage →
           </Link>
         </div>
 
         <div className="max-h-80 overflow-y-auto">
-          {q.isPending ? (
+          {q.isPending && holdings.isPending ? (
             <p className="p-4 text-center text-xs text-muted-foreground">Loading…</p>
-          ) : q.isError ? (
-            <p className="p-4 text-center text-xs text-muted-foreground">Couldn't load notifications.</p>
+          ) : q.isError && holdings.isError ? (
+            <p className="p-4 text-center text-xs text-muted-foreground">
+              Couldn't load notifications.
+            </p>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 p-6 text-center text-xs text-muted-foreground">
               <BellOff className="size-5" />
@@ -87,11 +125,10 @@ export function NotificationBell() {
           ) : (
             <ul>
               {items.map((a) => {
-                const at = new Date(a.lastTriggeredAt);
-                const isNew = at.getTime() > seenAt;
+                const isNew = a.at.getTime() > seenAt;
                 return (
                   <li
-                    key={a.id}
+                    key={a.key}
                     className="flex items-start gap-2.5 border-b border-hairline/60 px-3 py-2.5 last:border-0"
                   >
                     <span
@@ -102,9 +139,9 @@ export function NotificationBell() {
                       )}
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-medium break-words">{describe(a)}</p>
+                      <p className="text-xs font-medium break-words">{a.text}</p>
                       <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                        {formatDistanceToNow(at, { addSuffix: true })}
+                        {formatDistanceToNow(a.at, { addSuffix: true })}
                       </p>
                     </div>
                   </li>
