@@ -52,9 +52,7 @@ export function CseResearch({ row }: { row: DeskBoardRow }) {
 
   return (
     <section aria-label={`${shortCode(row.symbol)} research`} className="space-y-4">
-      <SectionTitle>
-        {shortCode(row.symbol)} · chart & research
-      </SectionTitle>
+      <SectionTitle>{shortCode(row.symbol)} · chart & research</SectionTitle>
       <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_300px]">
         <StockChart key={row.symbol} stock={stock} />
         <StockTechnicalSummary key={`ta-${row.symbol}`} stock={stock} />

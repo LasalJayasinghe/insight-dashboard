@@ -72,7 +72,9 @@ export function WatchPicker({
     setBusy(false);
     if (failed.length === 0) toast.success(`Added ${symbols.length} to your watchlist`);
     else if (failed.length < symbols.length)
-      toast.warning(`Added ${symbols.length - failed.length}; ${failed.map(shortCode).join(", ")} failed`);
+      toast.warning(
+        `Added ${symbols.length - failed.length}; ${failed.map(shortCode).join(", ")} failed`,
+      );
     else toast.error("Couldn't add to the watchlist");
     onAdded();
     close(false);

@@ -20,9 +20,7 @@ const navGroups = [
   },
   {
     group: "Automation",
-    items: [
-      { to: "/algorithms", label: "AI Strategies" },
-    ],
+    items: [{ to: "/algorithms", label: "AI Strategies" }],
   },
   {
     group: "Account",
