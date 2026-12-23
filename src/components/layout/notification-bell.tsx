@@ -54,8 +54,16 @@ export function NotificationBell() {
   });
 
   const items: BellItem[] = [
-    ...(q.data ?? []).map((a) => ({ key: `p${a.id}`, text: describe(a), at: new Date(a.lastTriggeredAt) })),
-    ...(holdings.data ?? []).map((e) => ({ key: `h${e.id}`, text: e.title, at: new Date(e.sentAt) })),
+    ...(q.data ?? []).map((a) => ({
+      key: `p${a.id}`,
+      text: describe(a),
+      at: new Date(a.lastTriggeredAt),
+    })),
+    ...(holdings.data ?? []).map((e) => ({
+      key: `h${e.id}`,
+      text: e.title,
+      at: new Date(e.sentAt),
+    })),
   ]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 20);
@@ -87,10 +95,17 @@ export function NotificationBell() {
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(22rem,calc(100vw-1rem))] rounded-none border-hairline p-0">
+      <PopoverContent
+        align="end"
+        className="w-[min(22rem,calc(100vw-1rem))] rounded-none border-hairline p-0"
+      >
         <div className="flex items-center justify-between border-b border-hairline px-3 py-2.5">
           <span className="label-caps">Fired alerts · 7 days</span>
-          <Link to="/alerts" onClick={() => onOpenChange(false)} className="label-caps hover:text-foreground">
+          <Link
+            to="/alerts"
+            onClick={() => onOpenChange(false)}
+            className="label-caps hover:text-foreground"
+          >
             Manage →
           </Link>
         </div>
@@ -99,7 +114,9 @@ export function NotificationBell() {
           {q.isPending && holdings.isPending ? (
             <p className="p-4 text-center text-xs text-muted-foreground">Loading…</p>
           ) : q.isError && holdings.isError ? (
-            <p className="p-4 text-center text-xs text-muted-foreground">Couldn't load notifications.</p>
+            <p className="p-4 text-center text-xs text-muted-foreground">
+              Couldn't load notifications.
+            </p>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 p-6 text-center text-xs text-muted-foreground">
               <BellOff className="size-5" />
