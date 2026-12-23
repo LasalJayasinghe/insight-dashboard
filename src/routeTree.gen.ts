@@ -18,6 +18,7 @@ import { Route as HeatmapRouteImport } from './routes/heatmap'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PortfoliosRouteImport } from './routes/portfolios'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ScreensRouteImport } from './routes/screens'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StocksRouteImport } from './routes/stocks'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
@@ -69,6 +70,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScreensRoute = ScreensRouteImport.update({
+  id: '/screens',
+  path: '/screens',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
+  '/screens': typeof ScreensRoute
   '/settings': typeof SettingsRoute
   '/stocks': typeof StocksRoute
   '/watchlist': typeof WatchlistRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
+  '/screens': typeof ScreensRoute
   '/settings': typeof SettingsRoute
   '/stocks': typeof StocksRoute
   '/watchlist': typeof WatchlistRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/portfolios': typeof PortfoliosRoute
   '/profile': typeof ProfileRoute
+  '/screens': typeof ScreensRoute
   '/settings': typeof SettingsRoute
   '/stocks': typeof StocksRoute
   '/watchlist': typeof WatchlistRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/portfolios'
     | '/profile'
+    | '/screens'
     | '/settings'
     | '/stocks'
     | '/watchlist'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/portfolios'
     | '/profile'
+    | '/screens'
     | '/settings'
     | '/stocks'
     | '/watchlist'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/portfolios'
     | '/profile'
+    | '/screens'
     | '/settings'
     | '/stocks'
     | '/watchlist'
@@ -205,6 +217,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PortfoliosRoute: typeof PortfoliosRoute
   ProfileRoute: typeof ProfileRoute
+  ScreensRoute: typeof ScreensRoute
   SettingsRoute: typeof SettingsRoute
   StocksRoute: typeof StocksRoute
   WatchlistRoute: typeof WatchlistRoute
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/screens': {
+      id: '/screens'
+      path: '/screens'
+      fullPath: '/screens'
+      preLoaderRoute: typeof ScreensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -325,6 +345,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PortfoliosRoute: PortfoliosRoute,
   ProfileRoute: ProfileRoute,
+  ScreensRoute: ScreensRoute,
   SettingsRoute: SettingsRoute,
   StocksRoute: StocksRoute,
   WatchlistRoute: WatchlistRoute,
