@@ -28,16 +28,20 @@ function IconButton({
   onClick,
   children,
   className,
+  tour,
 }: {
   label: string;
   onClick?: () => void;
   children: React.ReactNode;
   className?: string;
+  /** Marks the button for the welcome guide. */
+  tour?: string;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
+      data-tour={tour}
       onClick={onClick}
       className={cn(
         "relative grid size-9 cursor-pointer place-items-center border border-hairline bg-card text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground",
@@ -134,7 +138,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
     <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-hairline bg-background/90 backdrop-blur-md">
       <div className="grid h-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:gap-3 md:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <IconButton label="Toggle navigation" onClick={onToggleSidebar}>
+          <IconButton label="Toggle navigation" onClick={onToggleSidebar} tour="menu">
             <Menu className="size-4" />
           </IconButton>
           <div className="hidden lg:block">
@@ -145,7 +149,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
 
         {/* Search (shown on phones too; the results drop down full-width there) */}
         <div ref={searchContainerRef} className="relative mx-auto w-full max-w-xl">
-          <div className="relative">
+          <div className="relative" data-tour="search">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"

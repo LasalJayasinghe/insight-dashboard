@@ -58,6 +58,7 @@ export function AssistantWidget() {
             <TooltipTrigger asChild>
               <button
                 type="button"
+                data-tour="assistant"
                 aria-label="Ask AlertMe AI"
                 onClick={() => setMode("compact")}
                 className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex cursor-pointer items-center gap-2 border border-hairline bg-primary px-3.5 py-3 text-primary-foreground shadow-card transition-transform duration-200 hover:-translate-y-0.5 md:bottom-6 md:right-6"
