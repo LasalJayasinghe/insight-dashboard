@@ -390,3 +390,88 @@
 }
 
 
+
+/* ── Welcome guide (src/components/guide) ─────────────────────────────────
+ * The spotlight dims everything around the highlighted feature with one big shadow.
+ * Movement (pulse, arrow nudge, card entrance) only runs when the reader hasn't asked
+ * for reduced motion; without it the guide is the same, just still. */
+.tour-spotlight {
+  /* A paper ring then an ink ring, so the edge shows on light and dark items alike. */
+  box-shadow:
+    inset 0 0 0 2px var(--card),
+    0 0 0 2px var(--primary),
+    0 0 0 9999px oklch(0.12 0.005 60 / 0.62);
+}
+
+.tour-dim {
+  background: oklch(0.12 0.005 60 / 0.62);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-pulse {
+    animation: tour-pulse 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  .tour-arrow {
+    animation: tour-nudge 1.1s ease-in-out infinite;
+  }
+
+  .tour-card-in {
+    animation: tour-card-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tour-rise {
+    animation: tour-card-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tour-dim {
+    animation: tour-fade 0.25s ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-pulse {
+    display: none;
+  }
+}
+
+@keyframes tour-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes tour-nudge {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(var(--tour-nudge-x, 0), var(--tour-nudge-y, 0));
+  }
+}
+
+@keyframes tour-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

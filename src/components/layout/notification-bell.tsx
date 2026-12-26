@@ -84,6 +84,7 @@ export function NotificationBell() {
       <PopoverTrigger asChild>
         <button
           type="button"
+          data-tour="notifications"
           aria-label={unread > 0 ? `Notifications: ${unread} new` : "Notifications"}
           className="relative grid size-9 cursor-pointer place-items-center border border-hairline bg-card text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
         >

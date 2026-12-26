@@ -18,6 +18,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { isAuthenticated } from "@/lib/auth";
 import { settingsService, type UserSettings } from "@/services/settings-service";
 import { BriefingSettingsPanel } from "@/components/settings/briefing-settings";
+import { GuideSettingsPanel } from "@/components/settings/guide-settings";
 import { newsService, type NewsStatus } from "@/services/news-service";
 import { Cpu, RefreshCw, Sparkles, CheckCircle2, Clock, Layers } from "lucide-react";
 import { toast } from "sonner";
@@ -151,7 +152,7 @@ function SettingsPage() {
         <Masthead
           eyebrow="Preferences"
           title="Settings & System"
-          meta="Appearance, the morning briefing, background intelligence services and currency conversion."
+          meta="Appearance, the morning briefing, the welcome guide, background intelligence services and currency conversion."
         />
 
         {/* ── Appearance ───────────────────────────────────────────── */}
@@ -277,6 +278,9 @@ function SettingsPage() {
             </Button>
           </Cell>
         </Bento>
+
+        {/* ── Welcome guide ────────────────────────────────────────── */}
+        <GuideSettingsPanel index="VI" />
       </div>
 
       <Dialog open={rateDialogOpen} onOpenChange={setRateDialogOpen}>

@@ -92,6 +92,7 @@ export function Sidebar({ open, mobileOpen = false, onCloseMobile }: SidebarProp
                         : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
                     )}
                     title={label}
+                    data-tour={`nav-${to.slice(1)}`}
                   >
                     <span
                       className={cn(
