@@ -1,11 +1,12 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect, useMemo, type FormEvent } from "react";
+import { useState, useEffect, useMemo, useRef, type ChangeEvent, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/app-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Loader2, CheckCircle2, Send, User2, ShieldCheck, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -13,7 +14,13 @@ import {
   updateProfile,
   changePassword,
   updateTelegramId,
+  uploadAvatar,
+  removeAvatar,
+  PROFILE_QUERY_KEY,
+  type Profile,
 } from "@/services/profileService";
+import { AVATAR_ACCEPT, AvatarFileError, prepareAvatar } from "@/lib/avatar";
+import { apiErrorMessage } from "@/lib/api-error";
 import { toast } from "sonner";
 import { isAuthenticated } from "@/lib/auth";
 
@@ -40,7 +47,6 @@ type ProfileState = {
   email: string;
   firstName: string;
   lastName: string;
-  avatar: string;
 };
 
 function ProfilePage() {
@@ -51,8 +57,12 @@ function ProfilePage() {
     email: "",
     firstName: "",
     lastName: "",
-    avatar: "",
   });
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedProfile, setSavedProfile] = useState(false);
@@ -77,14 +87,16 @@ function ProfilePage() {
 
       try {
         const data = await getProfile();
+        if (cancelled) return;
+        queryClient.setQueryData(PROFILE_QUERY_KEY, data);
 
         setProfile({
           username: data.username || "",
           email: data.email || "",
           firstName: data.firstName || "",
           lastName: data.lastName || "",
-          avatar: data.avatar || "",
         });
+        setAvatarUrl(data.avatarUrl || null);
         setTelegramChatId(data.telegramId || "");
       } catch {
         if (!cancelled) setProfileError("Could not load your profile.");
@@ -95,7 +107,50 @@ function ProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [queryClient]);
+
+  // Keeps the shared profile (and so the top bar) in step with what the API returned.
+  const applyProfile = (data: Profile) => {
+    queryClient.setQueryData(PROFILE_QUERY_KEY, data);
+    setAvatarUrl(data.avatarUrl || null);
+  };
+
+  const onPickAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Clear the input so choosing the same file again still fires a change.
+    e.target.value = "";
+    if (!file) return;
+    setAvatarError(null);
+    setAvatarBusy(true);
+    try {
+      const picture = await prepareAvatar(file);
+      const ext = picture.type === "image/webp" ? "webp" : "jpg";
+      applyProfile(await uploadAvatar(picture, `avatar.${ext}`));
+      toast.success("Profile picture updated");
+    } catch (err) {
+      const message =
+        err instanceof AvatarFileError
+          ? err.message
+          : apiErrorMessage(err, "Could not upload your picture.");
+      setAvatarError(message);
+      toast.error("Could not update your picture");
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const onRemoveAvatar = async () => {
+    setAvatarError(null);
+    setAvatarBusy(true);
+    try {
+      applyProfile(await removeAvatar());
+      toast.success("Profile picture removed");
+    } catch (err) {
+      setAvatarError(apiErrorMessage(err, "Could not remove your picture."));
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
   const saveProfile = async (e: FormEvent) => {
     e.preventDefault();
@@ -110,7 +165,10 @@ function ProfilePage() {
     }
     setSavingProfile(true);
     try {
-      await updateProfile(profile);
+      const saved = await updateProfile(profile);
+      if (saved && typeof saved === "object") {
+        queryClient.setQueryData(PROFILE_QUERY_KEY, saved as Profile);
+      }
       setSavedProfile(true);
       toast.success("Profile updated");
       setTimeout(() => setSavedProfile(false), 2500);
@@ -202,17 +260,37 @@ function ProfilePage() {
               <div className="flex items-center gap-5">
                 <div className="relative">
                   <Avatar className="size-20 border-2 border-border shadow-card">
+                    {avatarUrl && (
+                      <AvatarImage
+                        src={avatarUrl}
+                        alt="Your profile picture"
+                        className="object-cover"
+                      />
+                    )}
                     <AvatarFallback className="bg-primary text-primary-foreground text-xl font-semibold">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
                   <button
                     type="button"
-                    className="absolute -bottom-1 -right-1 size-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-elegant hover:opacity-90 transition-opacity"
-                    aria-label="Change avatar"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={avatarBusy}
+                    className="absolute -bottom-1 -right-1 size-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-elegant hover:opacity-90 transition-opacity disabled:opacity-70"
+                    aria-label="Change profile picture"
                   >
-                    <Camera className="size-4" />
+                    {avatarBusy ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Camera className="size-4" />
+                    )}
                   </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={AVATAR_ACCEPT}
+                    className="hidden"
+                    onChange={onPickAvatar}
+                  />
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold break-words">
@@ -220,9 +298,23 @@ function ProfilePage() {
                       ? `${profile.firstName} ${profile.lastName}`.trim()
                       : profile.username || "Your profile"}
                   </p>
-                  <p className="text-sm text-muted-foreground">PNG or JPG up to 2MB</p>
+                  <p className="text-sm text-muted-foreground">
+                    JPG, PNG or WebP. We crop it to a square.
+                  </p>
+                  {avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={onRemoveAvatar}
+                      disabled={avatarBusy}
+                      className="mt-1 text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline disabled:opacity-60"
+                    >
+                      Remove picture
+                    </button>
+                  )}
                 </div>
               </div>
+
+              {avatarError && <InlineError message={avatarError} />}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Field

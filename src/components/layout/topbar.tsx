@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Menu, Moon, Search, Sun, ChevronRight } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useProfile } from "@/hooks/use-profile";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -123,6 +124,8 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
 
   const [userName, setUserName] = useState("User");
   const [userInitials, setUserInitials] = useState("AM");
+  const { data: profile } = useProfile();
+  const avatarUrl = profile?.avatarUrl || null;
 
   useEffect(() => {
     const fn = localStorage.getItem("firstName") || "User";
@@ -259,6 +262,9 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
                 className="flex cursor-pointer items-center gap-2 border border-hairline bg-card p-1 transition-colors hover:bg-secondary md:pr-3"
               >
                 <Avatar className="size-7 rounded-none">
+                  {avatarUrl && (
+                    <AvatarImage src={avatarUrl} alt="" className="rounded-none object-cover" />
+                  )}
                   <AvatarFallback className="rounded-none bg-primary font-mono text-[11px] font-semibold text-primary-foreground">
                     {userInitials}
                   </AvatarFallback>
