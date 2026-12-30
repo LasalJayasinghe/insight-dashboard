@@ -15,6 +15,7 @@ const navGroups = [
       { to: "/dashboard", label: "Dashboard" },
       { to: "/desk", label: "Markets" },
       { to: "/screens", label: "Stock Screens" },
+      { to: "/ideas", label: "Ideas" },
       { to: "/alerts", label: "Alerts" },
     ],
   },
