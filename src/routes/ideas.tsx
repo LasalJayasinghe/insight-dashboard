@@ -17,6 +17,7 @@ import {
 import { isAuthenticated } from "@/lib/auth";
 import { apiErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { CryptoIdeas } from "@/components/ideas/crypto-ideas";
 import {
   recommendationsService,
   type Pick,
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/ideas")({
       {
         name: "description",
         content:
-          "CSE buy ideas, long-term dividend holds and reviews of your holdings, graded after fees against the ASPI.",
+          "CSE and crypto buy ideas with buy price, target and stop-loss, long-term dividend holds and reviews of your holdings, graded after fees.",
       },
     ],
   }),
@@ -115,51 +116,70 @@ function ErrorCard({ error }: { error: unknown }) {
 }
 
 function IdeasPage() {
-  const settings = useQuery({ queryKey: ["recommendations", "settings"], queryFn: recommendationsService.settings });
-  const s = settings.data;
-
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Ideas</h1>
-          <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-            CSE picks made after each close from stored prices, company reports and dividends. Every pick is
-            saved and graded later, after the 1.12% fee on each side, and only counts as good if it beat the
-            ASPI. Nothing is bought or sold. A decision aid from past data, not financial advice.
-          </p>
-          {s && (
-            <p className="text-xs text-muted-foreground mt-2">
-              Rules {s.ruleVersion}: up to {s.maxTradePicksPerDay} trades and {s.maxLongTermPicksPerDay} long-term
-              holds a day · long-term holds need a dividend yield of at least {s.minDividendYieldPercent}% and{" "}
-              {s.minDividendYears} years of dividends · stops at most {s.maxStopTradePercent}% (trades) and{" "}
-              {s.maxStopHoldPercent}% (holds) · targets give at least {s.minNetGainPercent}% after fees.
-            </p>
-          )}
-        </div>
-
-        <Tabs defaultValue="ideas">
+        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Ideas</h1>
+        <Tabs defaultValue="cse">
           <TabsList>
-            <TabsTrigger value="ideas">Buy ideas</TabsTrigger>
-            <TabsTrigger value="holdings">Your holdings</TabsTrigger>
-            <TabsTrigger value="scoreboard">Scoreboard</TabsTrigger>
-            <TabsTrigger value="past">Past picks</TabsTrigger>
+            <TabsTrigger value="cse">CSE stocks</TabsTrigger>
+            <TabsTrigger value="crypto">Crypto</TabsTrigger>
           </TabsList>
-          <TabsContent value="ideas" className="mt-4">
-            <OpenPicks />
+          <TabsContent value="cse" className="mt-4">
+            <CseIdeas />
           </TabsContent>
-          <TabsContent value="holdings" className="mt-4">
-            <HoldingReviews />
-          </TabsContent>
-          <TabsContent value="scoreboard" className="mt-4">
-            <ScoreboardView />
-          </TabsContent>
-          <TabsContent value="past" className="mt-4">
-            <PastPicks />
+          <TabsContent value="crypto" className="mt-4">
+            <CryptoIdeas />
           </TabsContent>
         </Tabs>
       </div>
     </AppShell>
+  );
+}
+
+function CseIdeas() {
+  const settings = useQuery({ queryKey: ["recommendations", "settings"], queryFn: recommendationsService.settings });
+  const s = settings.data;
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="text-sm text-muted-foreground max-w-3xl">
+          CSE picks made after each close from stored prices, company reports and dividends. Every pick is
+          saved and graded later, after the 1.12% fee on each side, and only counts as good if it beat the
+          ASPI. Nothing is bought or sold. A decision aid from past data, not financial advice.
+        </p>
+        {s && (
+          <p className="text-xs text-muted-foreground mt-2">
+            Rules {s.ruleVersion}: up to {s.maxTradePicksPerDay} trades and {s.maxLongTermPicksPerDay} long-term
+            holds a day · long-term holds need a dividend yield of at least {s.minDividendYieldPercent}% and{" "}
+            {s.minDividendYears} years of dividends · stops at most {s.maxStopTradePercent}% (trades) and{" "}
+            {s.maxStopHoldPercent}% (holds) · targets give at least {s.minNetGainPercent}% after fees.
+          </p>
+        )}
+      </div>
+
+      <Tabs defaultValue="ideas">
+        <TabsList>
+          <TabsTrigger value="ideas">Buy ideas</TabsTrigger>
+          <TabsTrigger value="holdings">Your holdings</TabsTrigger>
+          <TabsTrigger value="scoreboard">Scoreboard</TabsTrigger>
+          <TabsTrigger value="past">Past picks</TabsTrigger>
+        </TabsList>
+        <TabsContent value="ideas" className="mt-4">
+          <OpenPicks />
+        </TabsContent>
+        <TabsContent value="holdings" className="mt-4">
+          <HoldingReviews />
+        </TabsContent>
+        <TabsContent value="scoreboard" className="mt-4">
+          <ScoreboardView />
+        </TabsContent>
+        <TabsContent value="past" className="mt-4">
+          <PastPicks />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }
 
