@@ -107,3 +107,96 @@ export const recommendationsService = {
     return res.data;
   },
 };
+
+// ── Crypto ───────────────────────────────────────────────────────────────────
+
+export type CryptoPickStatus = "Waiting" | "Entered" | "HitTarget" | "HitStop" | "Expired" | "Missed";
+
+/** One saved crypto pick (any liquid Binance USDT coin). Nothing is traded: picks are graded against later candles. */
+export interface CryptoPick {
+  id: number;
+  /** Binance pair, e.g. SOLUSDT. */
+  symbol: string;
+  /** The coin, e.g. SOL. */
+  baseAsset: string;
+  status: CryptoPickStatus;
+  /** UTC day whose daily candle the pick was made from. */
+  candleDate: string;
+  priceAtCreate: number;
+  buyPrice: number;
+  targetPrice: number;
+  stopLoss: number;
+  /** % after Binance fees and slippage on both sides. */
+  netGainAtTargetPercent: number;
+  netLossAtStopPercent: number;
+  buyBy: string;
+  holdUntil: string | null;
+  medianQuoteVolume: number;
+  score: number;
+  confidence: "Low" | "Medium" | "High";
+  reasons: PickReason[];
+  ruleVersion: string;
+  enteredOn: string | null;
+  entryPrice: number | null;
+  closedOn: string | null;
+  exitPrice: number | null;
+  closeReason: string | null;
+  netReturnPercent: number | null;
+  btcReturnPercent: number | null;
+  beatBtc: boolean | null;
+  lastPrice: number | null;
+  unrealisedPercent: number | null;
+}
+
+export interface CryptoScoreLine {
+  group: string;
+  closed: number;
+  beatBtc: number;
+  profitable: number;
+  avgNetReturnPercent: number | null;
+  avgBtcReturnPercent: number | null;
+}
+
+export interface CryptoScoreboard {
+  openPicks: number;
+  waitingPicks: number;
+  enteredPicks: number;
+  missed: number;
+  overall: CryptoScoreLine[];
+  byResult: CryptoScoreLine[];
+  byConfidence: CryptoScoreLine[];
+  bySignal: CryptoScoreLine[];
+  ruleVersions: string[];
+}
+
+export interface CryptoRecommendationSettings {
+  ruleVersion: string;
+  quoteAsset: string;
+  minMedianQuoteVolume: number;
+  minHistoryDays: number;
+  maxPicksPerDay: number;
+  maxOpenPicks: number;
+  minNetGainPercent: number;
+  maxStopPercent: number;
+  feePercentPerSide: number;
+  slippagePercentPerSide: number;
+  buyWithinDays: number;
+  maxHoldDays: number;
+}
+
+export const cryptoRecommendationsService = {
+  async picks(status: "open" | "closed" | "all" = "open"): Promise<CryptoPick[]> {
+    const res = await apiClient.get<CryptoPick[]>("/crypto-recommendations", { params: { status, take: 200 } });
+    return res.data;
+  },
+
+  async scoreboard(): Promise<CryptoScoreboard> {
+    const res = await apiClient.get<CryptoScoreboard>("/crypto-recommendations/scoreboard");
+    return res.data;
+  },
+
+  async settings(): Promise<CryptoRecommendationSettings> {
+    const res = await apiClient.get<CryptoRecommendationSettings>("/crypto-recommendations/settings");
+    return res.data;
+  },
+};
